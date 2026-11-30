@@ -1,0 +1,51 @@
+table,column,osm_key,pct_filled,decision,reason
+streets,osm_id,osm_id,100.0,keep,identifier
+streets,name,name,86.7,keep,"street name, needed to match addresses"
+streets,highway,highway,100.0,keep,road class for routing costs
+streets,oneway,oneway,87.3,keep,direction of travel for routing
+streets,maxspeed_kmh,maxspeed,85.2,derive,numeric speed parsed from maxspeed
+streets,lanes,lanes,60.7,keep,capacity of the road
+streets,surface,surface,82.9,keep,road quality
+streets,junction,junction,2.8,keep,roundabouts for routing
+streets,access,access,4.9,keep,remaining access restrictions
+streets,length_m,-,100.0,derive,length in EPSG:25831
+streets,has_parking_data,parking:*,100.0,derive,whether OSM describes street parking
+streets,parking_allowed,parking:*,6.0,derive,parking allowed on at least one side
+streets,parking_side,parking:*,6.0,derive,side(s) where parking is allowed
+streets,parking_orientation,parking:*:orientation,1.8,derive,parallel / diagonal / perpendicular
+streets,parking_fee,parking:*:fee,0.7,derive,paid street parking
+streets,parking_restriction,parking:*:restriction,1.6,derive,no_stopping / no_parking
+streets,parking_maxstay,parking:*:maxstay,0.0,drop,never filled in Barcelona
+streets,smoothness,smoothness,8.7,drop,almost empty
+streets,width,width,11.7,drop,almost empty
+streets,lit,lit,44.8,drop,not relevant for car routing
+places,osm_id,osm_id,100.0,keep,identifier
+places,name,name,90.3,keep,shown to the user
+places,type,amenity/shop/tourism/office,100.0,derive,first filled type key
+places,category,-,100.0,derive,grouping for the stop search
+places,brand,brand,10.7,keep,"chains (supermarkets, fuel)"
+places,operator,operator,7.3,keep,chains and public services
+places,opening_hours,opening_hours,21.6,keep,check if open at arrival time
+places,phone,phone / contact:phone,21.6,keep,contact information
+places,website,website / contact:website,19.8,keep,contact information
+places,addr_street,addr:street,47.5,keep,address of the place
+places,addr_housenumber,addr:housenumber,44.5,keep,address of the place
+places,completeness_score,-,100.0,derive,ranking of data quality
+parking_lots,osm_id,osm_id,100.0,keep,identifier
+parking_lots,name,name,32.9,keep,shown to the user
+parking_lots,operator,operator,16.7,keep,"operator (BSM, Saba...)"
+parking_lots,lot_type,parking,100.0,derive,surface / underground / multi-storey...
+parking_lots,capacity_num,capacity,36.7,derive,numeric capacity
+parking_lots,fee_bool,fee,61.1,derive,paid or free
+parking_lots,fee_hours,fee,2.9,derive,fee values written as opening hours
+parking_lots,access_clean,access,48.0,derive,access after the access rule
+parking_lots,maxstay,maxstay,12.5,keep,maximum stay
+parking_lots,opening_hours,opening_hours,11.9,keep,check if open at arrival time
+parking_lots,supervised,supervised,8.2,keep,security
+parking_lots,area_m2,-,64.2,derive,size of the polygon
+parking_lots,n_entrances,amenity=parking_entrance,100.0,derive,entrances to route the car to
+addresses,street,addr:street,100.0,keep,geocoding
+addresses,housenumber,addr:housenumber,100.0,keep,geocoding
+addresses,postcode,addr:postcode,37.2,keep,geocoding
+addresses,city,addr:city,11.4,drop,almost always empty and always Barcelona after the clip
+addresses,source,-,100.0,derive,point or polygon
