@@ -5,8 +5,9 @@ __pycache__/
 
 .env
 
-data/
+data/osm/
 *.pbf
+openDataBcn_datasets/
 
 .DS_Store
 .vscode/
