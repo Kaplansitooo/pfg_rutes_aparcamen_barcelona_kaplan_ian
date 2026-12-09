@@ -11,3 +11,5 @@ openDataBcn_datasets/
 
 .DS_Store
 .vscode/
+*.dump
+miteco_datasets/
