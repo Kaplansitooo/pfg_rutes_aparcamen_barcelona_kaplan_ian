@@ -6,7 +6,10 @@ from dotenv import load_dotenv
 from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.engine import URL
 
-url_bd = os.getenv("DATABASE_URL")
+url_bd = (os.getenv("DATABASE_URL") or "").strip().strip("'\"")
+if url_bd.startswith("postgresql://"):
+    url_bd = url_bd.replace("postgresql://", "postgresql+psycopg2://", 1)
+    
 if url_bd:
     engine = create_engine(url_bd)
 else:
