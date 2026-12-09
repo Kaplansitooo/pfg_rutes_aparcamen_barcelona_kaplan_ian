@@ -1,0 +1,17 @@
+name: Actualitza gasolineres
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+jobs:
+  actualitza:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install requests pandas geopandas sqlalchemy psycopg2-binary geoalchemy2 python-dotenv
+      - run: python src/actualitza_gasolineres.py
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
