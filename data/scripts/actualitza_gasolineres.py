@@ -14,7 +14,7 @@ if url_bd:
     engine = create_engine(url_bd)
 else:
     carpeta = os.path.dirname(os.path.abspath(__file__))
-    load_dotenv(os.path.join(carpeta, "..", ".env"), override=True)
+    load_dotenv(os.path.join(carpeta, "..", "..", ".env"), override=True)
     engine = create_engine(URL.create("postgresql+psycopg2", username=os.getenv("POSTGRES_USER"), password=os.getenv("POSTGRES_PASSWORD"), host="127.0.0.1", port=5432, database="explore"))
 
 url = "https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/"
