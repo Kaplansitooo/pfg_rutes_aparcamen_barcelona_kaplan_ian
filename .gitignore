@@ -13,3 +13,9 @@ openDataBcn_datasets/
 .vscode/
 *.dump
 miteco_datasets/
+
+.env.*
+!.env.example
+.pytest_cache/
+node_modules/
+frontend/dist/
