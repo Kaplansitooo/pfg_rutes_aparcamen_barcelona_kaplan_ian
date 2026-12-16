@@ -17,7 +17,7 @@ else:
     load_dotenv(os.path.join(carpeta, "..", "..", ".env"), override=True)
     engine = create_engine(URL.create("postgresql+psycopg2", username=os.getenv("POSTGRES_USER"), password=os.getenv("POSTGRES_PASSWORD"), host="127.0.0.1", port=5432, database="explore"))
 
-url = "https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/"
+url = "https://energia.serviciosmin.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/"
 fitxer = os.getenv("FITXER_PROVA")
 if fitxer:
     with open(fitxer, encoding="utf-8") as f:
