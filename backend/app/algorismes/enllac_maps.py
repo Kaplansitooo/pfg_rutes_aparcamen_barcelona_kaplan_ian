@@ -3,8 +3,8 @@ from urllib.parse import urlencode
 from app.models.geografia import Punt
 
 URL_BASE = "https://www.google.com/maps/dir/?"
-MAXIM_INTERMEDIES = 3
-MAXIM_INTERMEDIES_TOTAL = 7
+MAXIM_INTERMEDIES = 3 #limit movil
+MAXIM_INTERMEDIES_TOTAL = 7 #limit total (tambe pc)
 MAXIM_CARACTERS = 2048
 
 
