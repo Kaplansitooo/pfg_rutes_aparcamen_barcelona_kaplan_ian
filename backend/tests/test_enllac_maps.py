@@ -83,6 +83,10 @@ def test_vuit_intermedies_error():
 
 
 #tests de errors generals
+def test_enllac_menys_de_dos_punts_error():
+    with pytest.raises(ValueError):
+        construir_enllac(fer_punts(1))
+        
 def test_durades_mida_incorrecta_error():
     with pytest.raises(ValueError):
         dividir_en_trams(fer_punts(6), [1, 2, 3])
