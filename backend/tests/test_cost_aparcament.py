@@ -92,10 +92,35 @@ def test_vm_festiu_amb_regulacio_paga():
     assert r.cost_euros == pytest.approx(2.75)
 
 
-def test_vm_supera_temps_maxim_no_disponible():
+def test_vm_supera_temps_maxim_es_pagament_amb_avis():
     r = avaluar_aparcament(zona_vm(), a(DILLUNS, 10), 180)
-    assert r.estat == EstatAparcament.NO_DISPONIBLE
-    assert r.cost_euros is None
+    assert r.estat == EstatAparcament.PAGAMENT
+    assert r.cost_euros == pytest.approx(8.25)
+    assert r.avis is not None
+
+
+def test_vm_dins_del_temps_maxim_no_te_avis():
+    r = avaluar_aparcament(zona_vm(), a(DILLUNS, 10), 120)
+    assert r.avis is None
+
+
+def test_vm_dos_tiquets_complets_cost_doble_del_maxim():
+    r = avaluar_aparcament(zona_vm(), a(DILLUNS, 8), 240)
+    assert r.cost_euros == pytest.approx(11.0)
+    assert r.avis is not None
+
+
+def test_vm_el_tope_s_aplica_a_cada_tiquet():
+    tarifa = Tarifa(3.0, 2, 5.0)
+    r = avaluar_aparcament(zona_vm(tarifa=tarifa), a(DILLUNS, 8), 240)
+    assert r.cost_euros == pytest.approx(10.0)
+
+
+def test_vm_nomes_es_cobra_la_part_dins_encara_que_superi_el_maxim():
+    r = avaluar_aparcament(zona_vm(), a(DILLUNS, 18), 360)
+    assert r.estat == EstatAparcament.PAGAMENT
+    assert r.cost_euros == pytest.approx(5.5)
+    assert r.avis is None
 
 
 def test_vm_estada_parcialment_dins_nomes_paga_la_part_dins():
