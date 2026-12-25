@@ -2,9 +2,11 @@ from decimal import Decimal
 
 from app.models.aparcament import Interval
 from app.models.parada import FontHorari
+from app.models.ruta_guia import FONT_ORS, FONT_RECTA, RutaGuia
 from app.repositoris.repositori_parades import (
     establiment_des_de_fila,
     gasolinera_des_de_fila,
+    linia_wkt,
 )
 
 HORARI_TIPIC = {
@@ -97,3 +99,32 @@ def test_gasolinera_amb_horari_no_interpretable_usa_el_respatller():
 def test_gasolinera_identificador_es_text():
     gasolinera = gasolinera_des_de_fila(_fila_gasolinera(identificador=4521), HORARI_TIPIC)
     assert gasolinera.identificador == "4521"
+
+
+def test_linia_wkt_posa_la_longitud_abans_que_la_latitud():
+    ruta = RutaGuia(((41.387, 2.17), (41.4036, 2.1744)), FONT_RECTA)
+    assert linia_wkt(ruta) == "LINESTRING(2.17 41.387, 2.1744 41.4036)"
+
+
+def test_linia_wkt_conserva_tots_els_punts_de_la_ruta():
+    ruta = RutaGuia(((41.38, 2.17), (41.39, 2.18), (41.40, 2.19)), FONT_ORS)
+    assert linia_wkt(ruta).count(",") == 2
+
+
+def test_establiment_guarda_la_distancia_a_la_ruta_com_a_float():
+    fila = _fila_establiment(distancia_ruta_m=Decimal("123.5"))
+    assert establiment_des_de_fila(fila, HORARI_TIPIC).distancia_ruta_m == 123.5
+
+
+def test_establiment_ignora_la_distancia_a_la_ruta_si_no_es_demana():
+    fila = _fila_establiment(distancia_ruta_m=Decimal("123.5"))
+    assert establiment_des_de_fila(fila, HORARI_TIPIC, amb_distancia_ruta=False).distancia_ruta_m is None
+
+
+def test_establiment_sense_distancia_a_la_ruta_la_deixa_buida():
+    assert establiment_des_de_fila(_fila_establiment(), HORARI_TIPIC).distancia_ruta_m is None
+
+
+def test_gasolinera_guarda_la_distancia_a_la_ruta():
+    fila = _fila_gasolinera(distancia_ruta_m=80.0)
+    assert gasolinera_des_de_fila(fila, HORARI_TIPIC).distancia_ruta_m == 80.0

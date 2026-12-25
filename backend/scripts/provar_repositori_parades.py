@@ -3,6 +3,7 @@ import sys
 
 from sqlalchemy import create_engine
 
+from app.serveis.ruta_guia import ruta_recta
 from app.repositoris.repositori_parades import (
     carregar_horari_tipic,
     establiments_al_corredor,
@@ -21,14 +22,15 @@ def main() -> None:
     if adreca.startswith("postgresql://"):
         adreca = "postgresql+psycopg2://" + adreca[len("postgresql://"):]
     motor = create_engine(adreca)
+    ruta = ruta_recta(PLACA_CATALUNYA, SAGRADA_FAMILIA)
 
     with motor.connect() as connexio:
         horari_tipic = carregar_horari_tipic(connexio)
         print(f"Categories amb horari tipic: {len(horari_tipic)}")
 
-        for categoria in CATEGORIES:
+        for categoria in CATEGORIES:#recoleccio de dades de execucio per printar
             establiments = establiments_al_corredor(
-                connexio, categoria, PLACA_CATALUNYA, SAGRADA_FAMILIA, horari_tipic
+                connexio, categoria, ruta, horari_tipic
             )
             amb_horari_real = sum(
                 1 for e in establiments if e.horari and e.horari.font.value == "real"
@@ -43,7 +45,7 @@ def main() -> None:
                 print(f"   exemple: {primer.identificador} {primer.nom} ({primer.latitud:.4f}, {primer.longitud:.4f})")
 
         gasolineres = gasolineres_al_corredor(
-            connexio, PLACA_CATALUNYA, SAGRADA_FAMILIA, horari_tipic
+            connexio, ruta, horari_tipic
         )
         print(f"gasolineres al corredor: {len(gasolineres)}")
         for gasolinera in gasolineres[:3]:

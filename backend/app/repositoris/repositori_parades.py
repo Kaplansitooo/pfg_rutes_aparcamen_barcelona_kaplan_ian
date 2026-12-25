@@ -7,49 +7,33 @@ from app.algorismes.horari_miteco import llegir_horari_miteco
 from app.algorismes.horari_osm import llegir_horari_osm
 from app.models.aparcament import Interval
 from app.models.parada import Establiment, FontHorari, Gasolinera, HorariEstabliment
+from app.models.ruta_guia import FONT_RECTA, RutaGuia
 
-MARGE_CORREDOR_M = 1500
+MARGE_CORREDOR_M = 800
 
 CONSULTA_ESTABLIMENTS = text(
     """
-    SELECT identificador, nom, categoria, horari_osm, latitud, longitud
-    FROM app.v_establiments
-    WHERE categoria = :categoria
-      AND ST_DWithin(
-            way,
-            ST_Transform(
-                ST_SetSRID(
-                    ST_MakeLine(
-                        ST_MakePoint(:lon_origen, :lat_origen),
-                        ST_MakePoint(:lon_desti, :lat_desti)
-                    ),
-                    4326
-                ),
-                25831
-            ),
-            :marge
-          )
+    WITH ruta AS (
+        SELECT ST_Transform(ST_GeomFromText(:linia, 4326), 25831) AS geometria
+    )
+    SELECT e.identificador, e.nom, e.categoria, e.horari_osm, e.latitud, e.longitud,
+           ST_Distance(e.way, ruta.geometria) AS distancia_ruta_m
+    FROM app.v_establiments e, ruta
+    WHERE e.categoria = :categoria
+      AND ST_DWithin(e.way, ruta.geometria, :marge)
     """
 )
 
 CONSULTA_GASOLINERES = text(
     """
-    SELECT identificador, nom, horari_miteco, preu_95, preu_98, preu_gasoil, latitud, longitud
-    FROM app.v_gasolineres
-    WHERE ST_DWithin(
-            geometry,
-            ST_Transform(
-                ST_SetSRID(
-                    ST_MakeLine(
-                        ST_MakePoint(:lon_origen, :lat_origen),
-                        ST_MakePoint(:lon_desti, :lat_desti)
-                    ),
-                    4326
-                ),
-                25831
-            ),
-            :marge
-          )
+    WITH ruta AS (
+        SELECT ST_Transform(ST_GeomFromText(:linia, 4326), 25831) AS geometria
+    )
+    SELECT g.identificador, g.nom, g.horari_miteco, g.preu_95, g.preu_98, g.preu_gasoil,
+           g.latitud, g.longitud,
+           ST_Distance(g.geometry, ruta.geometria) AS distancia_ruta_m
+    FROM app.v_gasolineres g, ruta
+    WHERE ST_DWithin(g.geometry, ruta.geometria, :marge)
     """
 )
 
@@ -76,8 +60,16 @@ def _horari_aproximat(
     return HorariEstabliment(intervals, FontHorari.APROXIMAT)
 
 
+def _distancia_ruta(fila: Mapping, amb_distancia_ruta: bool) -> float | None:
+    if not amb_distancia_ruta:
+        return None
+    return _decimal_a_float(fila.get("distancia_ruta_m"))
+
+
 def establiment_des_de_fila(
-    fila: Mapping, horari_tipic: Mapping[str, tuple[Interval, ...]]
+    fila: Mapping,
+    horari_tipic: Mapping[str, tuple[Interval, ...]],
+    amb_distancia_ruta: bool = True,
 ) -> Establiment:
     intervals = llegir_horari_osm(fila["horari_osm"])
     if intervals is not None:
@@ -91,11 +83,14 @@ def establiment_des_de_fila(
         latitud=float(fila["latitud"]),
         longitud=float(fila["longitud"]),
         horari=horari,
+        distancia_ruta_m=_distancia_ruta(fila, amb_distancia_ruta),
     )
 
 
 def gasolinera_des_de_fila(
-    fila: Mapping, horari_tipic: Mapping[str, tuple[Interval, ...]]
+    fila: Mapping,
+    horari_tipic: Mapping[str, tuple[Interval, ...]],
+    amb_distancia_ruta: bool = True,
 ) -> Gasolinera:
     intervals = llegir_horari_miteco(fila["horari_miteco"])
     if intervals is not None:
@@ -111,6 +106,7 @@ def gasolinera_des_de_fila(
         preu_95=_decimal_a_float(fila["preu_95"]),
         preu_98=_decimal_a_float(fila["preu_98"]),
         preu_gasoil=_decimal_a_float(fila["preu_gasoil"]),
+        distancia_ruta_m=_distancia_ruta(fila, amb_distancia_ruta),
     )
 
 
@@ -123,39 +119,35 @@ def carregar_horari_tipic(connexio: Connection) -> dict[str, tuple[Interval, ...
     return {categoria: tuple(intervals) for categoria, intervals in per_categoria.items()}
 
 
-def _parametres_corredor(
-    origen: tuple[float, float], desti: tuple[float, float], marge_m: float
-) -> dict:
-    return {
-        "lat_origen": origen[0],
-        "lon_origen": origen[1],
-        "lat_desti": desti[0],
-        "lon_desti": desti[1],
-        "marge": marge_m,
-    }
+def linia_wkt(ruta: RutaGuia) -> str:
+    parelles = ", ".join(f"{lon} {lat}" for lat, lon in ruta.punts)
+    return f"LINESTRING({parelles})"
+
+
+def _parametres_corredor(ruta: RutaGuia, marge_m: float) -> dict:
+    return {"linia": linia_wkt(ruta), "marge": marge_m}
 
 
 def establiments_al_corredor(
     connexio: Connection,
     categoria: str,
-    origen: tuple[float, float],
-    desti: tuple[float, float],
+    ruta: RutaGuia,
     horari_tipic: Mapping[str, tuple[Interval, ...]],
     marge_m: float = MARGE_CORREDOR_M,
 ) -> list[Establiment]:
-    parametres = _parametres_corredor(origen, desti, marge_m)
+    parametres = _parametres_corredor(ruta, marge_m)
     parametres["categoria"] = categoria
     files = connexio.execute(CONSULTA_ESTABLIMENTS, parametres).mappings().all()
-    return [establiment_des_de_fila(fila, horari_tipic) for fila in files]
+    amb_distancia = ruta.font != FONT_RECTA
+    return [establiment_des_de_fila(fila, horari_tipic, amb_distancia) for fila in files]
 
 
 def gasolineres_al_corredor(
     connexio: Connection,
-    origen: tuple[float, float],
-    desti: tuple[float, float],
+    ruta: RutaGuia,
     horari_tipic: Mapping[str, tuple[Interval, ...]],
     marge_m: float = MARGE_CORREDOR_M,
 ) -> list[Gasolinera]:
-    parametres = _parametres_corredor(origen, desti, marge_m)
-    files = connexio.execute(CONSULTA_GASOLINERES, parametres).mappings().all()
-    return [gasolinera_des_de_fila(fila, horari_tipic) for fila in files]
+    files = connexio.execute(CONSULTA_GASOLINERES, _parametres_corredor(ruta, marge_m)).mappings().all()
+    amb_distancia = ruta.font != FONT_RECTA
+    return [gasolinera_des_de_fila(fila, horari_tipic, amb_distancia) for fila in files]
