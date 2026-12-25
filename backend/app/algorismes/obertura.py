@@ -17,3 +17,13 @@ def esta_obert(intervals: tuple[Interval, ...], moment: datetime) -> bool:
         interval.dia == dia and interval.inici <= minut < interval.fi
         for interval in intervals
     )
+
+def marge_dins_interval(intervals: tuple[Interval, ...], moment: datetime) -> int | None:
+    dia = dia_efectiu(moment)
+    minut = moment.hour * 60 + moment.minute
+    marges = [
+        min(minut - interval.inici, interval.fi - minut)
+        for interval in intervals
+        if interval.dia == dia and interval.inici <= minut < interval.fi
+    ]
+    return max(marges) if marges else None  

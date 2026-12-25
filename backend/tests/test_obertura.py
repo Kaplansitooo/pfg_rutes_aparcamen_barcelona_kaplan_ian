@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from app.algorismes.obertura import dia_efectiu, esta_obert
+from app.algorismes.obertura import dia_efectiu, esta_obert, marge_dins_interval
 from app.models.aparcament import Interval
 
 HORARI_LABORABLE = (
@@ -57,3 +57,20 @@ def test_festiu_amb_horari_que_no_cobreix_el_diumenge_esta_tancat():
 def test_festiu_amb_horari_que_cobreix_el_diumenge_esta_obert():
     tots_els_dies = tuple(Interval(dia, 540, 1200) for dia in range(1, 8))
     assert esta_obert(tots_els_dies, datetime(2026, 12, 25, 10, 0)) is True
+
+
+def test_marge_dins_interval_es_la_distancia_a_la_vora_mes_propera():
+    assert marge_dins_interval(HORARI_LABORABLE, datetime(2026, 12, 14, 10, 0)) == 60
+    assert marge_dins_interval(HORARI_LABORABLE, datetime(2026, 12, 14, 12, 0)) == 120
+
+
+def test_marge_dins_interval_a_l_hora_d_inici_es_zero():
+    assert marge_dins_interval(HORARI_LABORABLE, datetime(2026, 12, 14, 9, 0)) == 0
+
+
+def test_marge_dins_interval_tancat_es_none():
+    assert marge_dins_interval(HORARI_LABORABLE, datetime(2026, 12, 14, 14, 30)) is None
+
+
+def test_marge_dins_interval_dia_sense_horari_es_none():
+    assert marge_dins_interval(HORARI_LABORABLE, datetime(2026, 12, 16, 10, 0)) is None
