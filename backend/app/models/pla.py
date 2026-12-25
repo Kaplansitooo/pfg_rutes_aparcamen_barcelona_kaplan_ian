@@ -16,3 +16,4 @@ class PlaRuta:
     arribada_desti: datetime
     temps_total_min: float
     traca: tuple[PasTraca, ...]
+    seleccio_usada: str = "voraç"
