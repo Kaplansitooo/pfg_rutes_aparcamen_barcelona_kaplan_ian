@@ -15,8 +15,6 @@ TIPUS_NO_DISPONIBLES = {
     "VR": "Zona exclusiva per a residents.",
 }
 
-#Apartir dels parametres que son: un candidat de aparcament, la hora d'arrivada i la duracio 
-# de l'estancia. Mira el tipus d'aparcament i el seu horari de pagament i calcula el cost. 
 
 def _dia_regulat(dia: date, horari: Horari) -> int | None:
     if es_festiu(dia):
@@ -87,14 +85,27 @@ def _avaluar_pagament(zona: ZonaAparcament, dins: int, durada_min: int) -> Resul
             "No hi ha tarifa disponible per a aquesta zona.",
             False,
         )
-    if dins > zona.tarifa.temps_maxim_hores * 60:
-        return ResultatAparcament(
-            EstatAparcament.NO_DISPONIBLE,
-            None,
-            f"L'estada supera el temps màxim de {zona.tarifa.temps_maxim_hores:g} h.",
-            False,
+    tarifa = zona.tarifa
+    maxim_min = tarifa.temps_maxim_hores * 60
+    if maxim_min > 0 and dins > maxim_min:
+        trams_complets = int(dins // maxim_min)
+        resta = dins - trams_complets * maxim_min
+        cost_tram = min(tarifa.import_hora * maxim_min / 60, tarifa.import_maxim)
+        cost = trams_complets * cost_tram
+        if resta > 0:
+            cost += min(tarifa.import_hora * resta / 60, tarifa.import_maxim)
+        avis = (
+            f"L'estada supera el temps màxim de {tarifa.temps_maxim_hores:g} h per tiquet: "
+            f"cal canviar el cotxe de lloc i tornar a pagar cada {tarifa.temps_maxim_hores:g} h."
         )
-    cost = min(zona.tarifa.import_hora * dins / 60, zona.tarifa.import_maxim)
+        return ResultatAparcament(
+            EstatAparcament.PAGAMENT,
+            round(cost, 2),
+            "Estada dins de l'horari de pagament amb canvis de lloc.",
+            False,
+            avis,
+        )
+    cost = min(tarifa.import_hora * dins / 60, tarifa.import_maxim)
     return ResultatAparcament(
         EstatAparcament.PAGAMENT,
         round(cost, 2),
@@ -131,4 +142,3 @@ def avaluar_aparcament(zona: ZonaAparcament, arribada: datetime, durada_min: int
     if zona.tipus == "DUM":
         return _avaluar_dum(zona.horari, dins)
     return _avaluar_pagament(zona, dins, durada_min)
-

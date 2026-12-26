@@ -44,6 +44,7 @@ class ResultatAparcament:
     cost_euros: float | None
     motiu: str
     comprovar_senyal: bool
+    avis: str | None = None
 
 
 def zona_des_de_fila(fila: dict) -> ZonaAparcament:
