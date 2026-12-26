@@ -66,3 +66,10 @@ def canvi_estat(text: str) -> Avis:
 
 def avis_tarifa(text: str) -> Avis:
     return Avis("avis_tarifa", text)
+
+
+def enllac_partit(total: int) -> Avis:
+    return Avis(
+        "enllac_partit",
+        f"La ruta se ha dividido en {total} enlaces porque Google Maps limita las paradas por enlace.",
+    )
