@@ -35,3 +35,34 @@ def sortida_passada(arribada_real: str) -> Avis:
 
 def arribada_aproximada(arribada_real: str) -> Avis:
     return Avis("arribada_aproximada", f"La llegada estimada es a las {arribada_real}.")
+
+
+TRAM_SOSPITOS = Avis("tram_sospitos", "Datos dudosos en este tramo: comprueba la señal.")
+COMPROVAR_SENYAL = Avis("comprovar_senyal", "Comprueba la señal de la zona antes de aparcar.")
+SENSE_APARCAMENT = Avis(
+    "sense_aparcament", "No hemos encontrado zonas de aparcamiento viables cerca del destino a esa hora."
+)
+POQUES_OPCIONS = Avis(
+    "poques_opcions", "Hay pocas plazas en la zona a esa hora: puede costar encontrar sitio."
+)
+SENSE_RESERVA = Avis("sense_reserva", "No hay ningún parking de reserva cerca del destino.")
+TARIFA_DESCONEGUDA = Avis("tarifa_desconeguda", "Parking de pago: no tenemos la tarifa.")
+RESERVA_HORARI_NO_CONFIRMAT = Avis(
+    "reserva_horari_no_confirmat", "No tenemos el horario de este parking: comprueba que esté abierto."
+)
+
+
+def radi_ampliat(minuts: int) -> Avis:
+    return Avis("radi_ampliat", f"Hemos ampliado la búsqueda a {minuts} minutos a pie del destino.")
+
+
+def temps_ampliat(minuts: int) -> Avis:
+    return Avis("temps_ampliat", f"Hemos ampliado el circuito de búsqueda a {minuts} minutos.")
+
+
+def canvi_estat(text: str) -> Avis:
+    return Avis("canvi_estat", text)
+
+
+def avis_tarifa(text: str) -> Avis:
+    return Avis("avis_tarifa", text)
