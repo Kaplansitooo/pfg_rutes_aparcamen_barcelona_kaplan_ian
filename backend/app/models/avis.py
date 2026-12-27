@@ -73,3 +73,13 @@ def enllac_partit(total: int) -> Avis:
         "enllac_partit",
         f"La ruta se ha dividido en {total} enlaces porque Google Maps limita las paradas por enlace.",
     )
+
+def lloc_interpretat(nom: str) -> Avis:
+    return Avis("lloc_interpretat", f"Hemos entendido el lugar como «{nom}»: comprueba que es el que querías.")
+
+
+def lloc_dubtos(nom: str) -> Avis:
+    return Avis(
+        "lloc_dubtos",
+        f"No estamos seguros del lugar: hemos usado «{nom}», que es la coincidencia más parecida.",
+    )
