@@ -2,7 +2,7 @@ from urllib.parse import parse_qs, urlparse
 
 import pytest
 
-from app.models.localitzacio import FONT_ADRECA, FONT_GEO_ORS, FONT_LLOC, LlocTrobat
+from app.models.localitzacio import FONT_ADRECA, FONT_CARRER, FONT_GEO_ORS, FONT_LLOC, LlocTrobat
 from app.serveis.geocodificador import (
     ErrorGeocodificador,
     _url_ors,
@@ -24,12 +24,12 @@ def _osm(candidats):
     return cercar
 
 
-def _resposta_ors(confianca=0.9, lon=2.1744, lat=41.4036, label="Basílica de la Sagrada Família"):
+def _resposta_ors(lon=2.1744, lat=41.4036, **propietats):
     return {
         "features": [
             {
                 "geometry": {"coordinates": [lon, lat]},
-                "properties": {"label": label, "confidence": confianca},
+                "properties": propietats or {"name": "Basílica de la Sagrada Família"},
             }
         ]
     }
@@ -86,16 +86,48 @@ def test_ors_falla_i_osm_te_alguna_cosa_dubtosa():
     assert resultat.intents == ("ors: TimeoutError",)
 
 
+def test_una_botiga_amb_el_nom_de_la_placa_no_guanya_a_la_placa():
+    cercar_osm = _osm(
+        [
+            LlocTrobat("Catalunya", 41.40003, 2.19563, FONT_LLOC),
+            LlocTrobat("Plaça de Catalunya", 41.3870, 2.1700, FONT_CARRER),
+        ]
+    )
+    resultat = localitzar("Plaça Catalunya", cercar_osm)
+    assert resultat.lloc.nom == "Plaça de Catalunya"
+    assert resultat.avisos == ()
+
+
+def test_si_nomes_hi_ha_la_botiga_es_descarta():
+    cercar_osm = _osm([LlocTrobat("Catalunya", 41.40003, 2.19563, FONT_LLOC)])
+    assert localitzar("Plaça Catalunya", cercar_osm).lloc is None
+
+
+def test_ors_que_no_sassembla_al_text_es_descarta():
+    ors = lambda text: LlocTrobat(
+        "Plaça de les Madres de la Plaza de Mayo", 41.42938, 2.21825, FONT_GEO_ORS
+    )
+    assert localitzar("Plaza España", _osm([]), ors).lloc is None
+
+
+def test_osm_dubtos_guanya_a_un_ors_que_no_sassembla():
+    cercar_osm = _osm([LlocTrobat("Hotel Arts Barcelona", 41.386, 2.196, FONT_LLOC)])
+    ors = lambda text: LlocTrobat("Una altra cosa", 41.40, 2.10, FONT_GEO_ORS)
+    assert localitzar("Hotel Arts", cercar_osm, ors).lloc.nom == "Hotel Arts Barcelona"
+
+
 def test_res_trobat_enlloc_dona_cap_lloc():
     resultat = localitzar("xyzzy", _osm([]), lambda text: None)
     assert resultat.lloc is None
 
 
-def test_text_sense_tokens_significatius_va_directe_a_ors():
+def test_text_sense_tokens_significatius_no_cerca_enlloc():
     cercar_osm = _osm([LlocTrobat("X", 41.4, 2.17, FONT_LLOC)])
-    ors = lambda text: LlocTrobat("Carrer", 41.4, 2.17, FONT_GEO_ORS, 0.9)
-    resultat = localitzar("el carrer de la", cercar_osm, ors)
-    assert resultat.lloc.font == FONT_GEO_ORS
+    crides_ors = []
+    resultat = localitzar("el carrer de la", cercar_osm, lambda t: crides_ors.append(t))
+    assert resultat.lloc is None
+    assert cercar_osm.crides == []
+    assert crides_ors == []
 
 
 def test_ors_resposta_valida_dins_barcelona():
@@ -104,8 +136,13 @@ def test_ors_resposta_valida_dins_barcelona():
     assert (lloc.latitud, lloc.longitud) == (41.4036, 2.1744)
 
 
-def test_ors_descarta_confianca_baixa_i_fora_de_barcelona():
-    assert lloc_des_de_resposta_ors(_resposta_ors(confianca=0.2)) is None
+def test_ors_una_adreca_sense_nom_usa_carrer_i_numero():
+    resposta = _resposta_ors(street="Carrer de Mallorca", housenumber="401")
+    assert lloc_des_de_resposta_ors(resposta).nom == "Carrer de Mallorca 401"
+
+
+def test_ors_descarta_sense_nom_i_fora_de_barcelona():
+    assert lloc_des_de_resposta_ors(_resposta_ors(osm_key="place")) is None
     assert lloc_des_de_resposta_ors(_resposta_ors(lon=-3.70, lat=40.41)) is None
 
 
@@ -116,10 +153,9 @@ def test_ors_resposta_malformada_dona_error():
 
 def test_url_ors_limita_a_barcelona():
     parametres = parse_qs(urlparse(_url_ors("Sagrada Familia")).query)
-    assert parametres["text"] == ["Sagrada Familia"]
-    assert parametres["boundary.rect.min_lat"] == ["41.32"]
-    assert parametres["boundary.rect.max_lon"] == ["2.23"]
-    assert "focus.point.lat" in parametres
+    assert parametres["q"] == ["Sagrada Familia"]
+    assert parametres["bbox"] == ["2.05,41.32,2.23,41.47"]
+    assert "lat" in parametres and "lon" in parametres
 
 
 def test_cercador_ors_envia_la_clau_a_la_capcalera():

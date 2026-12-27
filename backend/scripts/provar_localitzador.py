@@ -9,7 +9,11 @@ from app.serveis.geocodificador import cercador_ors_des_de_entorn, localitzar
 TEXTOS = [
     "Carrer de Mallorca 401",
     "calle Mallorca 401",
+    "Passeig de Gràcia 43",
     "Plaça Catalunya",
+    "Plaza España",
+    "Plaça Espanya",
+    "calle Diagonal",
     "Farmàcia Sànchez Priego",
     "Sagrada Familia",
     "Camp Nou",

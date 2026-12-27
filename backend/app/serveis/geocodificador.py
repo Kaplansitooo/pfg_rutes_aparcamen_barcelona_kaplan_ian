@@ -10,6 +10,7 @@ from app.algorismes.localitzacio import (
     decidir,
     puntuar,
     separar_numero,
+    tipus_via,
     tokens_significatius,
 )
 from app.models import avis as avisos_models
@@ -17,10 +18,10 @@ from app.models.localitzacio import FONT_GEO_ORS, LlocTrobat, ResultatLocalitzac
 from app.repositoris.repositori_llocs import CercarOsm
 from app.serveis.planificador import LATITUD_BCN, LONGITUD_BCN
 
-URL_GEOCODE_ORS = "https://api.heigit.org/openrouteservice/geocode/search"
+URL_GEOCODE_ORS = "https://api.heigit.org/photon/v1/api"
 VARIABLE_ORS = "ORS_API_KEY"
-TEMPS_LIMIT_S = 3.0
-CONFIANCA_MINIMA_ORS = 0.5
+TEMPS_LIMIT_S = 6.0
+RESULTATS_ORS = 5
 CENTRE_BCN = (41.3874, 2.1686)
 
 EnviarGet = Callable[[str, dict, float], dict]
@@ -46,32 +47,30 @@ def _dins_barcelona(latitud: float, longitud: float) -> bool:
 
 def _url_ors(consulta: str) -> str:
     parametres = {
-        "text": consulta,
-        "size": "3",
-        "boundary.rect.min_lon": str(LONGITUD_BCN[0]),
-        "boundary.rect.max_lon": str(LONGITUD_BCN[1]),
-        "boundary.rect.min_lat": str(LATITUD_BCN[0]),
-        "boundary.rect.max_lat": str(LATITUD_BCN[1]),
-        "focus.point.lat": str(CENTRE_BCN[0]),
-        "focus.point.lon": str(CENTRE_BCN[1]),
+        "q": consulta,
+        "limit": str(RESULTATS_ORS),
+        "bbox": f"{LONGITUD_BCN[0]},{LATITUD_BCN[0]},{LONGITUD_BCN[1]},{LATITUD_BCN[1]}",
+        "lat": str(CENTRE_BCN[0]),
+        "lon": str(CENTRE_BCN[1]),
     }
     return URL_GEOCODE_ORS + "?" + urllib.parse.urlencode(parametres)
+
+
+def _nom_ors(propietats: Mapping) -> str | None:
+    if propietats.get("name"):
+        return str(propietats["name"])
+    if propietats.get("street"):
+        return f"{propietats['street']} {propietats.get('housenumber', '')}".strip()
+    return None
 
 
 def lloc_des_de_resposta_ors(resposta: Mapping) -> LlocTrobat | None:
     try:
         for element in resposta["features"]:
             longitud, latitud = element["geometry"]["coordinates"][:2]
-            propietats = element["properties"]
-            confianca = float(propietats.get("confidence", 0.0))
-            if confianca >= CONFIANCA_MINIMA_ORS and _dins_barcelona(latitud, longitud):
-                return LlocTrobat(
-                    str(propietats.get("label") or propietats.get("name")),
-                    float(latitud),
-                    float(longitud),
-                    FONT_GEO_ORS,
-                    confianca,
-                )
+            nom = _nom_ors(element["properties"])
+            if nom is not None and _dins_barcelona(latitud, longitud):
+                return LlocTrobat(nom, float(latitud), float(longitud), FONT_GEO_ORS)
     except (KeyError, TypeError, ValueError) as error:
         raise ErrorGeocodificador("Resposta del geocodificador no vàlida.") from error
     return None
@@ -90,29 +89,35 @@ def cercador_ors_des_de_entorn(entorn: Mapping[str, str] | None = None) -> Cerca
     return cercador_ors(clau) if clau else None
 
 
-def _puntuar_candidats(candidats: list[LlocTrobat], tokens: tuple[str, ...]) -> list[LlocTrobat]:
-    return [replace(c, puntuacio=puntuar(tokens, c.nom)) for c in candidats]
+def _puntuar_lloc(lloc: LlocTrobat, tokens: tuple[str, ...], tipus: str | None) -> LlocTrobat:
+    nom_sense_numero, _ = separar_numero(lloc.nom)
+    return replace(lloc, puntuacio=puntuar(tokens, nom_sense_numero, tipus))
 
 
 def localitzar(text: str, cercar_osm: CercarOsm, cercar_ors: CercarOrs | None = None) -> ResultatLocalitzacio:
     consulta, numero = separar_numero(text)
     tokens = tokens_significatius(consulta)
-    puntuats = _puntuar_candidats(cercar_osm(tokens, numero), tokens) if tokens else []
-    millor, segur = decidir(puntuats)
+    tipus = tipus_via(consulta)
+    candidats = cercar_osm(tokens, numero) if tokens else []
+    millor, segur = decidir([_puntuar_lloc(c, tokens, tipus) for c in candidats])
     if millor is not None and segur:
         avisos = () if millor.puntuacio >= 1.0 else (avisos_models.lloc_interpretat(millor.nom),)
         return ResultatLocalitzacio(millor, avisos)
+
     intents = []
-    if cercar_ors is not None:
+    if cercar_ors is not None and tokens:
         try:
             lloc_ors = cercar_ors(text)
         except Exception as error:
             lloc_ors = None
             intents.append(f"ors: {type(error).__name__}")
         if lloc_ors is not None:
-            return ResultatLocalitzacio(
-                lloc_ors, (avisos_models.lloc_interpretat(lloc_ors.nom),), tuple(intents)
-            )
+            lloc_ors = _puntuar_lloc(lloc_ors, tokens, tipus)
+            if lloc_ors.puntuacio >= LLINDAR_DUBTOS:
+                return ResultatLocalitzacio(
+                    lloc_ors, (avisos_models.lloc_interpretat(lloc_ors.nom),), tuple(intents)
+                )
+
     if millor is not None and millor.puntuacio >= LLINDAR_DUBTOS:
         return ResultatLocalitzacio(millor, (avisos_models.lloc_dubtos(millor.nom),), tuple(intents))
     return ResultatLocalitzacio(None, (), tuple(intents))

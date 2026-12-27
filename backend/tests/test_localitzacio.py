@@ -3,6 +3,7 @@ from app.algorismes.localitzacio import (
     normalitzar,
     puntuar,
     separar_numero,
+    tipus_via,
     tokens_significatius,
 )
 from app.models.localitzacio import FONT_LLOC, LlocTrobat
@@ -37,6 +38,29 @@ def test_puntuar_exacte_parcial_i_res_en_comu():
     assert puntuar(tokens, "Carrer de Mallorca Nord") == 0.5
     assert puntuar(tokens, "Carrer de Provença") == 0.0
     assert puntuar((), "Qualsevol") == 0.0
+
+
+def test_tipus_via_unifica_catala_castella_i_abreviatures():
+    assert tipus_via("Plaza Catalunya") == tipus_via("Plaça de Catalunya") == "placa"
+    assert tipus_via("C/ Mallorca") == tipus_via("calle Mallorca") == "carrer"
+    assert tipus_via("Sagrada Família") is None
+    assert tipus_via("Farmàcia Plaça Catalunya") is None
+    assert tipus_via("") is None
+
+
+def test_puntuar_penalitza_un_nom_sense_el_tipus_de_via_demanat():
+    tokens = tokens_significatius("Plaça Catalunya")
+    assert puntuar(tokens, "Plaça de Catalunya", "placa") == 1.0
+    assert puntuar(tokens, "Catalunya", "placa") == 0.3
+
+
+def test_puntuar_penalitza_menys_un_altre_tipus_de_via():
+    tokens = tokens_significatius("calle Diagonal")
+    assert puntuar(tokens, "Avinguda Diagonal", "carrer") == 0.5
+
+
+def test_puntuar_sense_tipus_demanat_no_penalitza():
+    assert puntuar(("diagonal",), "Avinguda Diagonal") == 1.0
 
 
 def test_decidir_sense_candidats():

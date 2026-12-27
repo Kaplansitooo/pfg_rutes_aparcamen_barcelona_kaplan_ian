@@ -8,6 +8,18 @@ LLINDAR_CONFIANCA = 0.7
 LLINDAR_DUBTOS = 0.4
 MARGE_EMPAT = 0.1
 DISTANCIA_MATEIX_LLOC_M = 150.0
+PES_ALTRE_TIPUS = 0.5
+PES_SENSE_TIPUS = 0.3
+ARTICLES = frozenset({"la", "el", "les", "els", "los", "las", "l"})
+TIPUS_VIA = {
+    "carrer": "carrer", "calle": "carrer", "c": "carrer", "carrero": "carrer",
+    "avinguda": "avinguda", "avenida": "avinguda", "av": "avinguda", "avda": "avinguda",
+    "passeig": "passeig", "paseo": "passeig", "pg": "passeig",
+    "placa": "placa", "plaza": "placa", "pl": "placa",
+    "ronda": "ronda", "via": "via", "travessera": "travessera",
+    "cami": "cami", "camino": "cami",
+    "carretera": "carretera", "ctra": "carretera",
+}
 PARAULES_BUIDES = frozenset(
     {
         "de", "del", "la", "el", "les", "els", "los", "las", "l", "d", "en", "a", "al",
@@ -31,6 +43,11 @@ def tokens_significatius(text: str) -> tuple[str, ...]:
     return tuple(t for t in normalitzar(text).split() if t not in PARAULES_BUIDES)
 
 
+def tipus_via(text: str) -> str | None:
+    paraules = [p for p in normalitzar(text).split() if p not in ARTICLES]
+    return TIPUS_VIA.get(paraules[0]) if paraules else None
+
+
 def separar_numero(text: str) -> tuple[str, str | None]:
     coincidencia = PATRO_NUMERO.search(text.strip())
     if coincidencia is None:
@@ -38,12 +55,18 @@ def separar_numero(text: str) -> tuple[str, str | None]:
     return text.strip()[: coincidencia.start()].strip(), coincidencia.group(1)
 
 #puntuacio de fiabilitat de accuraci de localitzacio (llindar 0.7)
-def puntuar(tokens_consulta: tuple[str, ...], nom_candidat: str) -> float:
+def puntuar(
+    tokens_consulta: tuple[str, ...], nom_candidat: str, tipus_consulta: str | None = None
+) -> float:
     consulta = set(tokens_consulta)
     candidat = set(tokens_significatius(nom_candidat))
     if not consulta or not candidat:
         return 0.0
-    return len(consulta & candidat) / len(consulta | candidat)
+    semblanca = len(consulta & candidat) / len(consulta | candidat)
+    tipus_candidat = tipus_via(nom_candidat)
+    if tipus_consulta is None or tipus_candidat == tipus_consulta:
+        return semblanca
+    return semblanca * (PES_SENSE_TIPUS if tipus_candidat is None else PES_ALTRE_TIPUS)
 
 
 def _mateix_lloc(a: LlocTrobat, b: LlocTrobat) -> bool:

@@ -25,6 +25,7 @@ CONSULTA_ADRECES = text(
     WHERE a.street IS NOT NULL
       AND {_normalitzat_sql('a.street')} LIKE ALL (:patrons)
       AND regexp_replace(a.housenumber, '[^0-9].*$', '') = :numero
+    ORDER BY length(a.street)
     LIMIT {LIMIT_RESULTATS}
     """
 )
@@ -37,6 +38,7 @@ CONSULTA_LLOCS = text(
     FROM clean.places p
     WHERE p.name IS NOT NULL
       AND {_normalitzat_sql('p.name')} LIKE ALL (:patrons)
+    ORDER BY length(p.name)
     LIMIT {LIMIT_RESULTATS}
     """
 )
@@ -50,6 +52,7 @@ CONSULTA_CARRERS = text(
     WHERE s.name IS NOT NULL
       AND {_normalitzat_sql('s.name')} LIKE ALL (:patrons)
     GROUP BY s.name
+    ORDER BY length(s.name)
     LIMIT {LIMIT_RESULTATS}
     """
 )
@@ -76,7 +79,8 @@ def cercar_osm_des_de_connexio(connexio: Connection) -> CercarOsm:
         trobats: list[LlocTrobat] = []
         if numero is not None:
             files = connexio.execute(CONSULTA_ADRECES, {**parametres, "numero": numero}).mappings().all()
-            trobats += _llocs_des_de_files(files, FONT_ADRECA)
+            if files:
+                return _llocs_des_de_files(files, FONT_ADRECA)
         files = connexio.execute(CONSULTA_LLOCS, parametres).mappings().all()
         trobats += _llocs_des_de_files(files, FONT_LLOC)
         if numero is None:
