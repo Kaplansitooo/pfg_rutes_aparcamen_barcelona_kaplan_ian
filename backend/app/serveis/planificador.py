@@ -1,6 +1,7 @@
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
+from app.algorismes.filtre_nom import filtrar_per_nom
 
 from sqlalchemy.engine import Connection
 
@@ -123,17 +124,24 @@ def planificar_parades(
     ara: datetime | None = None,
     marges_m: Sequence[float] = MARGES_CORREDOR_M,
     obtenir_ruta: ObtenirRuta = obtenir_ruta_guia,
+    noms: Sequence[str | None] | None = None,
 ) -> ResultatPlanificacio:
 
     #validar possibles errors
     _validar(categories, restriccions_ordre, combustible, origen, desti, sortida, arribada, ara)
+
+    if noms is None:
+        noms = [None] * len(categories)
+    if len(noms) != len(categories):
+        raise ValueError("Cal un nom (o None) per a cada parada.")
+    
     ruta = obtenir_ruta(origen, desti, proveidors)
 
     memoria: dict[tuple[str, float], list] = {} #parella de establiment i rang trobat amb llista de establiments (farmacia, 800) -> [1,2,3...]
     conservades: list[int] = [] #guarda parades trobades i no descartades
     llistes: list[list] = [] #llista de candidats
     marges_usats: list[float] = [] #marges de passadis en el que es troba cada categoria
-    no_trobades: list[str] = [] #nom de les categories sense cap candidat valid
+    no_trobades: list[int] = [] #índex de les categories sense cap candidat valid
 
     #busca candidats, amplia el cami si no troba i descarta al final si no en te
     for index, categoria in enumerate(categories):
@@ -142,12 +150,12 @@ def planificar_parades(
             clau = (categoria, marge)
             if clau not in memoria:
                 memoria[clau] = obtenir_candidats(categoria, ruta, marge)
-            llista = memoria[clau]
+            llista = filtrar_per_nom(memoria[clau], noms[index])
             if preparar_candidats(categoria, llista, origen, desti, combustible, marge_gasolinera_min):
                 trobada = (llista, marge)
                 break
         if trobada is None:
-            no_trobades.append(categoria)
+            no_trobades.append(index)
         else:
             conservades.append(index)
             llistes.append(trobada[0])
@@ -204,8 +212,8 @@ def planificar_parades(
 
     if ruta.font == FONT_RECTA and ruta.intents:
         avisos.append(avisos_models.GUIA_RECTA)
-    for categoria in no_trobades:
-        avisos.append(avisos_models.parada_no_trobada(categoria))
+    for index in no_trobades:
+        avisos.append(avisos_models.parada_no_trobada(categories[index], noms[index]))
     if pla is None:
         avisos.append(avisos_models.TOT_TANCAT)
     else:
@@ -223,15 +231,22 @@ def planificar_parades(
                 {
                     "marges_m": list(marges_m),
                     "parades": [
-                        {"categoria": categories[i], "marge_m": marge, "candidats_carregats": len(llista)}
+                        {
+                            "categoria": categories[i],
+                            "nom": noms[i],
+                            "marge_m": marge,
+                            "candidats_carregats": len(llista),
+                        }
                         for i, marge, llista in zip(conservades, marges_usats, llistes)
                     ],
-                    "no_trobades": list(no_trobades),
+                    "no_trobades": [noms[i] or categories[i] for i in no_trobades],
                 },
             ), #anota intents de calcul de hora de sortida
             PasTraca("sortida", {"intents": intents_sortida, "sortida": sortida_final.isoformat()}),
         )
         pla = replace(pla, traca=traca_previa + pla.traca)
     
-    return ResultatPlanificacio(pla, tuple(avisos), tuple(no_trobades), ruta.font, sortida_final)
+    return ResultatPlanificacio(
+        pla, tuple(avisos), tuple(categories[i] for i in no_trobades), ruta.font, sortida_final
+    )
 #FI PLANIFICADOR PARADES -------------------------------------------

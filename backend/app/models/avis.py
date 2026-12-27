@@ -18,12 +18,12 @@ TOT_TANCAT = Avis(
 )
 
 
-def parada_no_trobada(categoria: str) -> Avis:
-    return Avis(
-        "parada_no_trobada",
-        f"No se ha encontrado ninguna parada de tipo «{categoria}» cerca de la ruta.",
-        categoria,
-    )
+def parada_no_trobada(categoria: str, nom: str | None = None) -> Avis:
+    if nom:
+        text = f"No hemos encontrado ningún «{nom}» cerca de la ruta."
+    else:
+        text = f"No se ha encontrado ninguna parada de tipo «{categoria}» cerca de la ruta."
+    return Avis("parada_no_trobada", text, categoria)
 
 
 def sortida_passada(arribada_real: str) -> Avis:

@@ -10,6 +10,7 @@ from app.serveis.ruta_guia import proveidors_des_de_entorn
 PLACA_CATALUNYA = (41.3870, 2.1701)
 SAGRADA_FAMILIA = (41.4036, 2.1744)
 CATEGORIES = ["farmacia", "gasolinera", "supermercat"]
+NOMS = [None, None, "Mercadona"]
 SORTIDA = datetime(2026, 12, 28, 10, 0)
 
 
@@ -31,6 +32,7 @@ def main() -> None:
             CATEGORIES,
             candidats_des_de_connexio(connexio),
             proveidors=proveidors,
+            noms=NOMS,
         )
 
     print(f"Font de la ruta guia: {resultat.font_guia}")
