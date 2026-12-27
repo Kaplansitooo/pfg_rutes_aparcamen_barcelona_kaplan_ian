@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta
 
 import pytest
-
+from dataclasses import replace
 from app.models.aparcament import Interval
 from app.models.parada import Establiment, FontHorari, Gasolinera, HorariEstabliment
 from app.models.ruta_guia import FONT_ORS, FONT_RECTA, RutaGuia
@@ -299,3 +299,40 @@ def test_la_traca_inclou_la_sortida_i_la_variant_usada():
     resultat = _planificar(["farmacia"], _una_farmacia())
     passos = [pas.pas for pas in resultat.pla.traca]
     assert "sortida" in passos and "variant" in passos
+
+def _supermercat(identificador, nom, fraccio):
+    return replace(_establiment(identificador, "supermercat", fraccio), nom=nom)
+
+
+def test_amb_nom_es_tria_el_mercadona_encara_que_n_hi_hagi_un_altre_mes_a_prop():
+    taula = {("supermercat", 800): [_supermercat("a", "Bonpreu", 0.5), _supermercat("b", "Mercadona", 0.9)]}
+    resultat = _planificar(["supermercat"], taula, noms=["Mercadona"])
+    assert [p.establiment.nom for p in resultat.pla.parades] == ["Mercadona"]
+
+
+def test_si_el_nom_no_hi_es_s_amplia_el_passadis_fins_a_trobar_lo():
+    taula = {
+        ("supermercat", 800): [_supermercat("a", "Bonpreu", 0.5)],
+        ("supermercat", 1500): [_supermercat("a", "Bonpreu", 0.5), _supermercat("b", "Mercadona", 0.9)],
+    }
+    resultat = _planificar(["supermercat"], taula, noms=["Mercadona"])
+    assert [p.establiment.nom for p in resultat.pla.parades] == ["Mercadona"]
+
+
+def test_si_el_nom_no_es_troba_enlloc_s_avisa_i_no_es_substitueix():
+    taula = {("supermercat", marge): [_supermercat("a", "Bonpreu", 0.5)] for marge in MARGES_CORREDOR_M}
+    resultat = _planificar(["supermercat"], taula, noms=["Mercadona"])
+    assert resultat.pla.parades == ()
+    assert resultat.no_trobades == ("supermercat",)
+    assert any(a.codi == "parada_no_trobada" and "Mercadona" in a.text for a in resultat.avisos)
+
+
+def test_es_pot_demanar_un_supermercat_amb_nom_i_un_altre_qualsevol():
+    taula = {("supermercat", 800): [_supermercat("a", "Bonpreu", 0.5), _supermercat("b", "Mercadona", 0.9)]}
+    resultat = _planificar(["supermercat", "supermercat"], taula, noms=["Mercadona", None])
+    assert sorted(p.establiment.nom for p in resultat.pla.parades) == ["Bonpreu", "Mercadona"]
+
+
+def test_noms_i_categories_de_llargada_diferent_es_error():
+    with pytest.raises(ValueError):
+        _planificar(["supermercat"], {}, noms=["Mercadona", None])
