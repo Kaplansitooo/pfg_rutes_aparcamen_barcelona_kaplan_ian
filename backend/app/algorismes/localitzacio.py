@@ -11,6 +11,9 @@ DISTANCIA_MATEIX_LLOC_M = 150.0
 PES_ALTRE_TIPUS = 0.5
 PES_SENSE_TIPUS = 0.3
 ARTICLES = frozenset({"la", "el", "les", "els", "los", "las", "l"})
+CLAUS_ESTACIO = frozenset({"estacio", "estacion", "metro", "renfe", "rodalies", "cercanias", "fgc"})
+MOTS_ESTACIO = CLAUS_ESTACIO | {"tren", "trens", "trenes", "parada", "barcelona"}
+CONNECTORS = ARTICLES | {"de", "del", "d", "a", "en"}
 TIPUS_VIA = {
     "carrer": "carrer", "calle": "carrer", "c": "carrer", "carrero": "carrer",
     "avinguda": "avinguda", "avenida": "avinguda", "av": "avinguda", "avda": "avinguda",
@@ -47,6 +50,15 @@ def tipus_via(text: str) -> str | None:
     paraules = [p for p in normalitzar(text).split() if p not in ARTICLES]
     return TIPUS_VIA.get(paraules[0]) if paraules else None
 
+def es_estacio(text: str) -> bool:
+    return not CLAUS_ESTACIO.isdisjoint(normalitzar(text).split())
+
+
+def sense_mots_estacio(text: str) -> str:
+    paraules = [p for p in normalitzar(text).split() if p not in MOTS_ESTACIO]
+    while paraules and paraules[0] in CONNECTORS:
+        paraules.pop(0)
+    return " ".join(paraules)
 
 def separar_numero(text: str) -> tuple[str, str | None]:
     coincidencia = PATRO_NUMERO.search(text.strip())

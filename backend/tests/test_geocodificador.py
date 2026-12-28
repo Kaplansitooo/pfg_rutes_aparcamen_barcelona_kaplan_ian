@@ -173,3 +173,34 @@ def test_cercador_ors_envia_la_clau_a_la_capcalera():
 def test_cercador_des_de_entorn():
     assert cercador_ors_des_de_entorn({}) is None
     assert cercador_ors_des_de_entorn({"ORS_API_KEY": "x"}) is not None
+
+def test_una_estacio_es_busca_nomes_entre_estacions_i_sense_les_paraules_generiques():
+    crides = []
+
+    def ors(consulta, nomes_estacions=False):
+        crides.append((consulta, nomes_estacions))
+        return LlocTrobat("Passeig de Gràcia", 41.3920, 2.1650, FONT_GEO_ORS)
+
+    cercar_osm = _osm([LlocTrobat("Gràcia", 41.40, 2.15, FONT_LLOC)])
+    resultat = localitzar("Estació de tren de Passeig de Gràcia", cercar_osm, ors)
+    assert crides == [("passeig de gracia", True)]
+    assert cercar_osm.crides == []
+    assert resultat.lloc.nom == "Estació Passeig de Gràcia"
+    assert [a.codi for a in resultat.avisos] == ["lloc_interpretat"]
+
+
+def test_l_estacio_de_sants_es_reconeix_encara_que_es_digui_barcelona_sants():
+    ors = lambda consulta, nomes_estacions=False: LlocTrobat("Barcelona-Sants", 41.3790, 2.1400, FONT_GEO_ORS)
+    assert localitzar("Estació de Sants", _osm([]), ors).lloc.nom == "Estació Barcelona-Sants"
+
+
+def test_si_no_es_troba_l_estacio_es_fa_la_cerca_normal():
+    def ors(consulta, nomes_estacions=False):
+        return None if nomes_estacions else LlocTrobat("Estació del Nord", 41.3945, 2.1830, FONT_GEO_ORS)
+
+    assert localitzar("Estació del Nord", _osm([]), ors).lloc.nom == "Estació del Nord"
+
+
+def test_url_ors_filtra_per_estacions():
+    assert parse_qs(urlparse(_url_ors("sants", True)).query)["osm_tag"] == ["railway:station"]
+    assert "osm_tag" not in _url_ors("sants")

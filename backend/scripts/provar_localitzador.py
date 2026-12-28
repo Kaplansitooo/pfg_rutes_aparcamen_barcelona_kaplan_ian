@@ -19,6 +19,10 @@ TEXTOS = [
     "Camp Nou",
     "Mercadona",
     "xyzzy",
+    "estacion de tren de paseo de gracia",
+    "Estació de Sants",
+    "metro Diagonal",
+    "Estació del Nord",
 ]
 
 

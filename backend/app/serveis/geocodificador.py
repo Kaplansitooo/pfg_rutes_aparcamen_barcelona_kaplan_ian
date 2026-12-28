@@ -12,6 +12,8 @@ from app.algorismes.localitzacio import (
     separar_numero,
     tipus_via,
     tokens_significatius,
+    es_estacio,
+    sense_mots_estacio,
 )
 from app.models import avis as avisos_models
 from app.models.localitzacio import FONT_GEO_ORS, LlocTrobat, ResultatLocalitzacio
@@ -22,11 +24,11 @@ URL_GEOCODE_ORS = "https://api.heigit.org/photon/v1/api"
 VARIABLE_ORS = "ORS_API_KEY"
 TEMPS_LIMIT_S = 6.0
 RESULTATS_ORS = 5
+ETIQUETA_ESTACIO = "railway:station"
 CENTRE_BCN = (41.3874, 2.1686)
 
 EnviarGet = Callable[[str, dict, float], dict]
-CercarOrs = Callable[[str], LlocTrobat | None]
-
+CercarOrs = Callable[..., LlocTrobat | None]
 
 class ErrorGeocodificador(Exception):
     pass
@@ -45,7 +47,7 @@ def _dins_barcelona(latitud: float, longitud: float) -> bool:
     )
 
 
-def _url_ors(consulta: str) -> str:
+def _url_ors(consulta: str, nomes_estacions: bool = False) -> str:
     parametres = {
         "q": consulta,
         "limit": str(RESULTATS_ORS),
@@ -53,6 +55,8 @@ def _url_ors(consulta: str) -> str:
         "lat": str(CENTRE_BCN[0]),
         "lon": str(CENTRE_BCN[1]),
     }
+    if nomes_estacions:
+        parametres["osm_tag"] = ETIQUETA_ESTACIO
     return URL_GEOCODE_ORS + "?" + urllib.parse.urlencode(parametres)
 
 
@@ -77,8 +81,8 @@ def lloc_des_de_resposta_ors(resposta: Mapping) -> LlocTrobat | None:
 
 
 def cercador_ors(clau: str, temps_limit: float = TEMPS_LIMIT_S, enviar: EnviarGet = enviar_get) -> CercarOrs:
-    def cercar(consulta: str) -> LlocTrobat | None:
-        resposta = enviar(_url_ors(consulta), {"Authorization": clau}, temps_limit)
+    def cercar(consulta: str, nomes_estacions: bool = False) -> LlocTrobat | None:
+        resposta = enviar(_url_ors(consulta, nomes_estacions), {"Authorization": clau}, temps_limit)
         return lloc_des_de_resposta_ors(resposta)
 
     return cercar
@@ -93,8 +97,28 @@ def _puntuar_lloc(lloc: LlocTrobat, tokens: tuple[str, ...], tipus: str | None) 
     nom_sense_numero, _ = separar_numero(lloc.nom)
     return replace(lloc, puntuacio=puntuar(tokens, nom_sense_numero, tipus))
 
+def _cercar_estacio(text: str, cercar_ors: CercarOrs) -> LlocTrobat | None:
+    nom = sense_mots_estacio(text)
+    tokens = tokens_significatius(nom)
+    trobada = cercar_ors(nom, True) if tokens else None
+    if trobada is None:
+        return None
+    puntuacio = puntuar(tokens, sense_mots_estacio(trobada.nom))
+    if puntuacio < LLINDAR_DUBTOS:
+        return None
+    etiqueta = trobada.nom if es_estacio(trobada.nom) else f"Estació {trobada.nom}"
+    return replace(trobada, nom=etiqueta, puntuacio=puntuacio)
 
 def localitzar(text: str, cercar_osm: CercarOsm, cercar_ors: CercarOrs | None = None) -> ResultatLocalitzacio:
+    intents = []
+    if cercar_ors is not None and es_estacio(text):
+        try:
+            estacio = _cercar_estacio(text, cercar_ors)
+        except Exception as error:
+            estacio = None
+            intents.append(f"ors: {type(error).__name__}")
+        if estacio is not None:
+            return ResultatLocalitzacio(estacio, (avisos_models.lloc_interpretat(estacio.nom),), tuple(intents))
     consulta, numero = separar_numero(text)
     tokens = tokens_significatius(consulta)
     tipus = tipus_via(consulta)
@@ -104,7 +128,6 @@ def localitzar(text: str, cercar_osm: CercarOsm, cercar_ors: CercarOrs | None = 
         avisos = () if millor.puntuacio >= 1.0 else (avisos_models.lloc_interpretat(millor.nom),)
         return ResultatLocalitzacio(millor, avisos)
 
-    intents = []
     if cercar_ors is not None and tokens:
         try:
             lloc_ors = cercar_ors(text)
