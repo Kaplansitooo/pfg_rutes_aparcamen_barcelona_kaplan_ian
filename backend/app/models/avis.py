@@ -106,3 +106,10 @@ def lloc_no_trobat(text: str) -> Avis:
     return Avis(
         "lloc_no_trobat", f"No encontramos «{text}» en Barcelona: prueba con la calle y el número."
     )
+
+FALTA_ORIGEN = Avis(
+    "falta_origen", "No sabemos desde dónde sales: activa la ubicación o escribe el punto de salida."
+)
+ORIGEN_FORA = Avis(
+    "origen_fora", "Tu ubicación está fuera de Barcelona: escribe un punto de salida dentro de la ciudad."
+)
