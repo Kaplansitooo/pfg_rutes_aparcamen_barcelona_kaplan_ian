@@ -83,3 +83,26 @@ def lloc_dubtos(nom: str) -> Avis:
         "lloc_dubtos",
         f"No estamos seguros del lugar: hemos usado «{nom}», que es la coincidencia más parecida.",
     )
+
+FALTA_DESTI = Avis("falta_desti", "No hemos entendido el destino: escribe a dónde quieres ir.")
+HORA_PASSADA = Avis("hora_passada", "La hora que pides ya ha pasado: calculamos la ruta saliendo ahora.")
+INTERPRET_NO_DISPONIBLE = Avis(
+    "interpret_no_disponible", "Ahora mismo no podemos leer tu petición: inténtalo de nuevo en unos minutos."
+)
+
+
+def parada_no_admesa(text: str) -> Avis:
+    return Avis(
+        "parada_no_admesa",
+        f"Todavía no podemos añadir «{text}» como parada: de momento solo tipos de establecimiento.",
+    )
+
+
+def massa_parades(maxim: int) -> Avis:
+    return Avis("massa_parades", f"Solo podemos incluir {maxim} paradas: hemos dejado fuera las últimas.")
+
+
+def lloc_no_trobat(text: str) -> Avis:
+    return Avis(
+        "lloc_no_trobat", f"No encontramos «{text}» en Barcelona: prueba con la calle y el número."
+    )
