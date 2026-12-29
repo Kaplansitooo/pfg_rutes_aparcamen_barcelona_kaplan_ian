@@ -87,8 +87,7 @@ def _sequencies(origen, parades: list, desti, circuit: list, reserva, mode: str)
     resta = [*circuit[1:], *fi_circuit]
     if not resta:
         return [primera]
-    return [primera, ([None, *resta], TIPUS_APARCAMENT, "Ruta de aparcamiento")]
-
+    return [primera, ([circuit[0], *resta], TIPUS_APARCAMENT, "Ruta de aparcamiento")]
 
 def enllacos_ruta(
     origen,

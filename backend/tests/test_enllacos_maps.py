@@ -92,12 +92,11 @@ def test_mode_junt_sense_reserva_acaba_al_darrer_candidat():
     assert _parametres(resultat.enllacos[0])["destination"] == [_coord(C2)]
 
 
-def test_mode_separat_fa_dos_enllacos_i_el_segon_sense_origen():
+def test_mode_separat_fa_dos_enllacos_i_el_segon_comenca_on_acaba_el_primer():
     resultat = enllacos_ruta(ORIGEN, [PARADA_A], DESTI, [C1, C2, C3], RESERVA, MODE_SEPARAT)
     assert [e.tipus for e in resultat.enllacos] == ["ruta", "aparcament"]
     primer, segon = (_parametres(e) for e in resultat.enllacos)
-    assert primer["destination"] == [_coord(C1)]
-    assert "origin" not in segon
+    assert primer["destination"] == segon["origin"] == [_coord(C1)]
     assert segon["waypoints"] == [f"{_coord(C2)}|{_coord(C3)}"]
     assert segon["destination"] == [_coord(RESERVA)]
 
