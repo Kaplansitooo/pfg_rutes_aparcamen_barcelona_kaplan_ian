@@ -1,0 +1,405 @@
+:root {
+  --asfalt: #2b363c;
+  --asfalt-clar: #3d4a51;
+  --pintura: #ffffff;
+  --fons: #ffffff;
+  --text: #1f292e;
+  --text-suau: #55636a;
+  --linia: #cfd7da;
+  --accio: #1d6fc0;
+  --accio-text: #ffffff;
+  --blava: #1d6fc0;
+  --verda: #2c8a43;
+  --groga: #e5ab00;
+  --senyal: "DIN Alternate", Bahnschrift, "Roboto Condensed", "Arial Narrow", sans-serif;
+  color-scheme: light;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 100%;
+  line-height: 1.5;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fons: #182024;
+    --asfalt: #232d32;
+    --asfalt-clar: #35424a;
+    --text: #edf1f2;
+    --text-suau: #a9b6bc;
+    --linia: #3b484f;
+    --accio: #8cc3f7;
+    --accio-text: #10202d;
+    --blava: #5ba6ea;
+    --verda: #58b56e;
+    --groga: #f0be2e;
+    color-scheme: dark;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--fons);
+  color: var(--text);
+}
+
+h1,
+h2,
+h3,
+p,
+ol,
+ul,
+dl,
+dd {
+  margin: 0;
+  padding: 0;
+}
+
+ol,
+ul {
+  list-style: none;
+}
+
+button,
+textarea,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--groga);
+  outline-offset: 3px;
+}
+
+h2:focus {
+  outline: none;
+}
+
+header {
+  background: var(--asfalt);
+  color: var(--pintura);
+}
+
+header > h1,
+.formulari,
+main,
+footer {
+  width: min(100% - 2.5rem, 38rem);
+  margin-inline: auto;
+}
+
+h1 {
+  padding-top: 1.25rem;
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+h2 {
+  font-family: var(--senyal);
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+h3 {
+  font-size: 1.0625rem;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.formulari {
+  display: grid;
+  gap: 0.875rem;
+  padding-block: 1.75rem 2rem;
+}
+
+.pregunta {
+  font-family: var(--senyal);
+  font-size: clamp(2rem, 8vw, 2.75rem);
+  font-weight: 700;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+
+textarea {
+  width: 100%;
+  min-height: 6.5rem;
+  padding: 0.875rem 1rem;
+  border: 0;
+  border-radius: 4px;
+  background: #ffffff;
+  color: #1f292e;
+  font-size: 1.125rem;
+  resize: vertical;
+}
+
+textarea::placeholder {
+  color: #66737a;
+}
+
+.ajuda {
+  color: var(--text-suau);
+  font-size: 0.875rem;
+}
+
+header .ajuda {
+  color: #c9d3d8;
+}
+
+.interruptor {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+
+.interruptor input {
+  width: 1.375rem;
+  height: 1.375rem;
+  margin: 0;
+  accent-color: var(--blava);
+}
+
+.accio {
+  display: block;
+  width: 100%;
+  padding: 0.875rem 1rem;
+  border: 0;
+  border-radius: 4px;
+  background: var(--accio);
+  color: var(--accio-text);
+  font-size: 1.0625rem;
+  font-weight: 650;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.accio:disabled {
+  background: var(--asfalt-clar);
+  color: #c9d3d8;
+  cursor: default;
+}
+
+.secundari {
+  margin-top: 1.25rem;
+  padding: 0.625rem 1rem;
+  border: 1.5px solid currentColor;
+  border-radius: 4px;
+  background: none;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.exemples p {
+  font-size: 0.875rem;
+  color: #c9d3d8;
+}
+
+.exemples button {
+  width: 100%;
+  padding: 0.75rem 0;
+  border: 0;
+  border-bottom: 1px solid var(--asfalt-clar);
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.exemples button:hover {
+  text-decoration: underline;
+}
+
+.estat:not(:empty) {
+  padding-top: 2rem;
+  font-size: 1.0625rem;
+}
+
+section {
+  padding-block: 2.25rem 0;
+}
+
+.recorregut {
+  margin-top: 1.5rem;
+}
+
+.recorregut li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 3.25rem 1fr;
+  gap: 2.75rem;
+  padding-bottom: 1.75rem;
+}
+
+.recorregut li::before {
+  content: "";
+  position: absolute;
+  top: 0.75rem;
+  bottom: -0.75rem;
+  left: 4.4375rem;
+  width: 0.375rem;
+  background: repeating-linear-gradient(to bottom, var(--text) 0 0.875rem, transparent 0.875rem 1.5rem);
+}
+
+.recorregut li::after {
+  content: "";
+  position: absolute;
+  top: 0.25rem;
+  left: 4rem;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 0.25rem solid var(--text);
+  border-radius: 50%;
+  background: var(--fons);
+}
+
+.recorregut .final::before {
+  display: none;
+}
+
+.recorregut .final::after {
+  background: var(--text);
+}
+
+.recorregut time {
+  font-family: var(--senyal);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.recorregut p,
+.vorera p,
+.reserva p {
+  color: var(--text-suau);
+}
+
+.vorera {
+  margin-top: 1rem;
+}
+
+.vorera li {
+  --zona: var(--text-suau);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 1rem;
+  padding: 0.75rem 0 0.75rem 1.25rem;
+  border-left: 0.5rem solid var(--zona);
+}
+
+.vorera li + li {
+  margin-top: 0.375rem;
+}
+
+.vorera [data-zona="AZL"] {
+  --zona: var(--blava);
+}
+
+.vorera [data-zona="VM"] {
+  --zona: var(--verda);
+}
+
+.vorera [data-zona="DUM"] {
+  --zona: var(--groga);
+}
+
+.vorera .preu {
+  color: var(--text);
+  font-family: var(--senyal);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.vorera .avisos {
+  grid-column: 1 / -1;
+}
+
+.reserva {
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--linia);
+}
+
+.enllacos {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+.recorregut + .enllacos {
+  margin-top: 0;
+}
+
+.avisos {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.avisos li {
+  padding-left: 0.875rem;
+  border-left: 3px solid var(--groga);
+  font-size: 0.9375rem;
+}
+
+h2 + .ajuda {
+  margin-top: 0.375rem;
+}
+
+h2 + .avisos {
+  margin-top: 1rem;
+}
+
+.recorregut .avisos li {
+  display: block;
+  padding-bottom: 0;
+}
+
+.recorregut .avisos li::before,
+.recorregut .avisos li::after {
+  content: none;
+}
+
+.vorera .avisos li {
+  margin: 0;
+  padding-block: 0;
+  border-left: 3px solid var(--groga);
+}
+
+.entes {
+  margin-top: 1.5rem;
+}
+
+.entes dl > div {
+  display: grid;
+  grid-template-columns: 8rem 1fr;
+  gap: 1rem;
+  padding-block: 0.625rem;
+  border-bottom: 1px solid var(--linia);
+}
+
+.entes dt {
+  color: var(--text-suau);
+}
+
+footer {
+  margin-top: 3rem;
+  padding-block: 1.25rem 2.5rem;
+  border-top: 1px solid var(--linia);
+  color: var(--text-suau);
+  font-size: 0.875rem;
+}
