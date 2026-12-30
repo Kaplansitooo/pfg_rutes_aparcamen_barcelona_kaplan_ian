@@ -3,7 +3,7 @@ import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.rutes_api import ruta, salut
+from app.rutes_api import comptes, ruta, salut
 
 ORIGENS_LOCALS = "http://localhost:5173"
 
@@ -16,7 +16,8 @@ app.add_middleware(
         if origen.strip()
     ],
     allow_methods=["GET", "POST"],
-    allow_headers=["Content-Type"],
+    allow_headers=["Authorization", "Content-Type"],
 )
 app.include_router(salut.router)
 app.include_router(ruta.router)
+app.include_router(comptes.router)
