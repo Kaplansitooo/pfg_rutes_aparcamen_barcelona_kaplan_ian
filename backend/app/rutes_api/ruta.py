@@ -17,6 +17,8 @@ from app.models.localitzacio import LlocTrobat
 from app.repositoris.repositori_aparcaments import candidats_al_voltant, reserves_al_voltant
 from app.repositoris.repositori_llocs import cercar_osm_des_de_connexio
 from app.repositoris.repositori_registre import registrar_crides, sumar_crides
+from app.rutes_api.comptes import Testimoni
+from app.rutes_api.llocs import llocs_de_l_usuari, localitzador_amb_llocs, proveidor_amb_llocs
 from app.serveis.calcul_ruta import Dependencies, ResultatRuta, calcular_ruta
 from app.serveis.geocodificador import cercador_ors_des_de_entorn, localitzar
 from app.serveis.interpret import MAX_CARACTERS_FRASE, ara_a_barcelona
@@ -50,14 +52,15 @@ def _comptats(prefix: str, proveidors: Sequence[tuple[str, Callable]], comptador
     return [(nom, _comptat(f"{prefix}_{nom}", funcio, comptador)) for nom, funcio in proveidors]
 
 #prepara crida
-def _dependencies(connexio: Connection, comptador: Counter) -> Dependencies:
+def _dependencies(connexio: Connection, comptador: Counter, llocs: list[LlocTrobat]) -> Dependencies:
     cercar_osm = cercar_osm_des_de_connexio(connexio)
     cercar_ors = cercador_ors_des_de_entorn()
     if cercar_ors is not None:
         cercar_ors = _comptat("geocodificador_ors", cercar_ors, comptador)
+    proveidors_llm = _comptats("llm", proveidors_llm_des_de_entorn(ESQUEMA), comptador)
     return Dependencies(
-        proveidors_llm=_comptats("llm", proveidors_llm_des_de_entorn(ESQUEMA), comptador),
-        localitzar_lloc=lambda text: localitzar(text, cercar_osm, cercar_ors),
+        proveidors_llm=[(nom, proveidor_amb_llocs(funcio, llocs)) for nom, funcio in proveidors_llm],
+        localitzar_lloc=localitzador_amb_llocs(lambda text: localitzar(text, cercar_osm, cercar_ors), llocs),
         proveidors_guia=_comptats("ruta", proveidors_des_de_entorn(), comptador),
         candidats_parades=candidats_des_de_connexio(connexio),
         candidats_aparcament=lambda lat, lon, radi: candidats_al_voltant(connexio, lat, lon, radi),
@@ -174,7 +177,8 @@ def _guardar_registre(avui: date, comptador: Counter) -> None:
 
 
 @router.post("/ruta")
-def crear_ruta(entrada: PeticioEntrada) -> dict:
+def crear_ruta(entrada: PeticioEntrada, testimoni: Testimoni) -> dict:
+    llocs = llocs_de_l_usuari(testimoni)
     ara = ara_a_barcelona()
     comptador: Counter = Counter()
     ubicacio = None
@@ -188,7 +192,7 @@ def crear_ruta(entrada: PeticioEntrada) -> dict:
             raise HTTPException(429, "Hemos llegado al límite de rutas de hoy. Vuelve a probar mañana.")
         with motor.connect() as connexio:
             resultat = calcular_ruta(
-                entrada.frase, ubicacio, ara, _dependencies(connexio, comptador), entrada.amb_aparcament
+                entrada.frase, ubicacio, ara, _dependencies(connexio, comptador, llocs), entrada.amb_aparcament
             )
     except (SQLAlchemyError, ErrorConfiguracio) as error:
         registre.error("Error de base de dades: %s", type(error).__name__)

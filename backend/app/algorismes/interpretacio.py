@@ -29,6 +29,7 @@ Ara és {dia} {data}, a les {hora}, hora de Barcelona.
 LLOCS (origen i destí)
 - origen_text i desti_text: el lloc tal com l'ha escrit l'usuari.
 - origen_nom_oficial i desti_nom_oficial: el nom oficial a Barcelona, en català per a carrers, places, barris i monuments, amb el tipus de via correcte i el número si n'hi ha. Exemples: "Plaza España" -> "Plaça d'Espanya"; "calle Diagonal 640" -> "Avinguda Diagonal 640"; "Sagrada Familia" -> "Basilica de la Sagrada Família". No tradueixis marques ni noms de negocis.
+- LLOC_1, LLOC_2, etc. són llocs desats de l'usuari: copia l'etiqueta exacta, sense canviar-la, a _text i a _nom_oficial.
 - Si no es diu, o és "aquí" o "casa", posa null.
 
 PARADES (abans del destí)
