@@ -1,5 +1,9 @@
 export type Avis = { codi: string; text: string; categoria: string | null };
 
+export type Punt = [number, number];
+
+export type Tracat = { punts: Punt[]; talls: number[]; font: string };
+
 export type Lloc = { nom: string; latitud: number; longitud: number };
 
 export type Entes = {
@@ -12,9 +16,11 @@ export type Entes = {
   combustible: string;
 };
 
-export type ParadaRuta = Lloc & {
+export type ParadaRuta = {
   categoria: string;
   nom: string | null;
+  latitud: number;
+  longitud: number;
   arribada: string;
   durada_min: number;
   preu_litre: number | null;
@@ -25,12 +31,15 @@ export type Ruta = {
   sortida: string;
   arribada_desti: string;
   temps_total_min: number;
+  tracat?: Tracat | null;
   parades: ParadaRuta[];
 };
 
-export type LlocAparcament = {
+export type ZonaAparcament = {
   identificador: string;
   tipus: string;
+  adreca?: string | null;
+  linia?: { type: "MultiLineString"; coordinates: Punt[][] } | null;
   latitud: number;
   longitud: number;
   places: number | null;
@@ -40,7 +49,10 @@ export type LlocAparcament = {
   avisos: Avis[];
 };
 
-export type Reserva = Lloc & {
+export type Reserva = {
+  nom: string | null;
+  latitud: number;
+  longitud: number;
   minuts_a_peu: number;
   gratuit: boolean | null;
   avisos: Avis[];
@@ -49,7 +61,8 @@ export type Reserva = Lloc & {
 export type Aparcament = {
   durada_circuit_min: number;
   capacitat_places: number;
-  parades: LlocAparcament[];
+  tracat?: Tracat | null;
+  parades: ZonaAparcament[];
   reserva: Reserva | null;
 };
 
@@ -66,3 +79,16 @@ export type Resposta = {
 };
 
 export type Ubicacio = { latitud: number; longitud: number };
+
+export type Sessio = { testimoni: string; correu: string };
+
+export type LlocDesat = { id_lloc: number; nom: string; adreca: string; latitud: number; longitud: number };
+
+export type Recent = { frase: string; quan: number };
+
+export type RutaDesada = {
+  frase: string;
+  resposta: Resposta;
+  ubicacio: Ubicacio | null;
+  oberta: "ruta" | "aparcament" | null;
+};
