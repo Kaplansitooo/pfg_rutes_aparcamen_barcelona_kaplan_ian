@@ -1,10 +1,12 @@
 import json
+import logging
 import os
 import urllib.request
 from collections.abc import Callable, Mapping, Sequence
 
 from app.algorismes.distancia_temps import distancia_recta_km
-from app.models.ruta_guia import FONT_GOOGLE, FONT_ORS, FONT_RECTA, RutaGuia
+from app.models.ruta_guia import FONT_GOOGLE, FONT_ORS, FONT_RECTA, RutaGuia, Tracat
+
 
 TEMPS_LIMIT_S = 3.0
 DISTANCIA_MINIMA_GUIA_KM = 0.3
@@ -16,6 +18,8 @@ VARIABLE_GOOGLE = "GOOGLE_ROUTES_API_KEY"
 Punt = tuple[float, float]
 Enviar = Callable[[str, dict, dict, float], dict]
 Proveidor = Callable[[Punt, Punt], RutaGuia]
+Dibuixar = Callable[[Sequence[Punt]], Tracat]
+registre = logging.getLogger(__name__)
 
 
 class ErrorProveidor(Exception):
@@ -147,3 +151,33 @@ def obtenir_ruta_guia(origen: Punt, desti: Punt, proveidors: Sequence[tuple[str,
         except Exception as error:
             intents.append(f"{nom}: {_descriure_error(error)}")
     return ruta_recta(origen, desti, tuple(intents))
+
+
+
+def dibuixant_ors(clau: str, temps_limit: float = TEMPS_LIMIT_S, enviar: Enviar = enviar_json) -> Dibuixar:
+    def dibuixar(parades: Sequence[Punt]) -> Tracat:
+        cos = {"coordinates": [[longitud, latitud] for latitud, longitud in parades]}
+        resposta = enviar(URL_ORS, cos, {"Authorization": clau}, temps_limit)
+        punts = _validar_punts(_punts_ors(resposta))
+        talls = tuple(resposta["features"][0]["properties"]["way_points"])
+        if len(talls) != len(parades):
+            raise ErrorProveidor("El traçat d'ORS no passa per totes les parades.")
+        return Tracat(punts, talls, FONT_ORS)
+
+    return dibuixar
+
+
+def dibuixant_des_de_entorn(entorn: Mapping[str, str] | None = None) -> Dibuixar | None:
+    entorn = os.environ if entorn is None else entorn
+    return dibuixant_ors(entorn[VARIABLE_ORS]) if entorn.get(VARIABLE_ORS) else None
+
+
+def obtenir_tracat(parades: Sequence[Punt], dibuixar: Dibuixar | None) -> Tracat | None:
+    if len(parades) < 2:
+        return None
+    if dibuixar is not None:
+        try:
+            return dibuixar(parades)
+        except Exception as error:
+            registre.warning("No s'ha pogut dibuixar el traçat: %s", _descriure_error(error))
+    return Tracat(tuple(parades), tuple(range(len(parades))), FONT_RECTA)
