@@ -14,6 +14,8 @@ class CandidatAparcament:
     distancia_desti_m: float
     sospitos: bool
     zona: ZonaAparcament
+    adreca: str | None = None
+    linia: dict | None = None
 
 
 @dataclass(frozen=True)
@@ -40,6 +42,8 @@ class ParadaCircuit:
     cost_euros: float | None
     minuts_a_peu: float
     avisos: tuple[Avis, ...] = ()
+    adreca: str | None = None
+    linia: dict | None = None
 
 
 @dataclass(frozen=True)

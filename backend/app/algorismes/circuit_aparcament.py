@@ -177,6 +177,8 @@ def _parada(avaluat: Avaluat) -> ParadaCircuit:
         avaluat.cost_euros,
         avaluat.minuts_a_peu,
         avaluat.avisos,
+        c.adreca,
+        c.linia,
     )
 
 

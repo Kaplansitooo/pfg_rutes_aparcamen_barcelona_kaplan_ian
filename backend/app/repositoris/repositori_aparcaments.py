@@ -25,6 +25,8 @@ CONSULTA_TRAMS = text(
         t.tipus,
         t.places,
         t.suspitos,
+        t.adreca,
+        ST_AsGeoJSON(ST_Transform(ST_Multi(t.geometry), 4326), 5)::json AS linia,
         ST_Distance(t.geometry, desti_punt.geometria) AS distancia_m,
         ST_Y(ST_Transform(ST_ClosestPoint(t.geometry, desti_punt.geometria), 4326)) AS latitud,
         ST_X(ST_Transform(ST_ClosestPoint(t.geometry, desti_punt.geometria), 4326)) AS longitud,
@@ -89,6 +91,8 @@ def candidat_des_de_fila(fila: Mapping) -> CandidatAparcament:
         distancia_desti_m=float(fila["distancia_m"]),
         sospitos=bool(fila["suspitos"]),
         zona=zona_des_de_fila(dict(fila)),
+        adreca=fila.get("adreca"),
+        linia=fila.get("linia"),
     )
 
 #conversio a py objecte de parking tancat
