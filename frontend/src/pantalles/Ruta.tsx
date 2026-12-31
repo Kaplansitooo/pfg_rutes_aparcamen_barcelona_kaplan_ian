@@ -1,5 +1,5 @@
 import { AvisPetit, Credits, Enllacos } from "../components/Comuns";
-import { hora, quanSurt } from "../format";
+import { durada, hora, quanSurt } from "../format";
 import type { Pas } from "../passos";
 import type { Avis, Enllac, Ruta as DadesRuta } from "../tipus";
 
@@ -54,7 +54,7 @@ export function Ruta(props: Props) {
     <>
       <div className="desplaca">
         <h1 tabIndex={-1} data-titol>{quanSurt(ruta.sortida)}</h1>
-        <p className="suau">Llegas a las {hora(ruta.arribada_desti)}. Toca un paso para verlo en el mapa.</p>
+        <p className="suau">Llegas a las {hora(ruta.arribada_desti)}, {durada(ruta.temps_total_min)} en total. Toca un paso para verlo en el mapa.</p>
         {avisos.map((avis) => <AvisPetit key={avis.codi + avis.text} text={avis.text} />)}
         <ol className="passos">
           {passos.map((pas, index) => (

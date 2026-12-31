@@ -38,10 +38,14 @@ export function Icona({ nom, mida = 22 }: { nom: Nom; mida?: number }) {
   );
 }
 
-export function Capcalera({ enObrirCompte }: { enObrirCompte: () => void }) {
+export function Capcalera({ enObrirCompte, enMarca }: { enObrirCompte: () => void; enMarca?: () => void }) {
   return (
     <header className="capcalera">
-      <p className="marca">VORAM</p>
+      {enMarca ? (
+        <button type="button" className="marca" aria-label="VORAM, ver la animación" onClick={enMarca}>VORAM</button>
+      ) : (
+        <p className="marca">VORAM</p>
+      )}
       <button type="button" className="rodo" aria-label="Tu cuenta" onClick={enObrirCompte}>
         <Icona nom="usuari" />
       </button>
