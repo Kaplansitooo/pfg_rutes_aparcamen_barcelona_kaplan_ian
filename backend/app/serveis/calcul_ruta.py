@@ -8,6 +8,7 @@ from app.models import avis as avisos_models
 from app.models.avis import Avis
 from app.models.circuit import CircuitAparcament
 from app.models.peticio import PeticioRuta, ResultatInterpretacio
+from app.models.ruta_guia import Tracat
 from app.serveis.circuit import ObtenirCandidats as ObtenirCandidatsAparcament
 from app.serveis.circuit import ObtenirReserves, planificar_circuit
 from app.serveis.interpret import LocalitzarLloc, interpretar
@@ -19,7 +20,7 @@ from app.serveis.planificador import (
     planificar_parades,
 )
 from app.serveis.proveidors_llm import ProveidorLlm
-from app.serveis.ruta_guia import Proveidor
+from app.serveis.ruta_guia import Dibuixar, Proveidor, obtenir_tracat
 
 ESTAT_OK = "ok"
 ESTAT_FALTA = "falta_informacio"
@@ -35,6 +36,7 @@ class Dependencies:
     candidats_parades: ObtenirCandidats
     candidats_aparcament: ObtenirCandidatsAparcament
     reserves: ObtenirReserves
+    dibuixar: Dibuixar | None = None
 
 
 @dataclass(frozen=True)
@@ -46,6 +48,8 @@ class ResultatRuta:
     planificacio: ResultatPlanificacio | None = None
     circuit: CircuitAparcament | None = None
     enllacos: tuple[EnllacMaps, ...] = ()
+    tracat: Tracat | None = None
+    tracat_circuit: Tracat | None = None
 
 
 def _dins_barcelona(punt: Punt) -> bool:
@@ -67,6 +71,9 @@ def _punt_de_sortida(
     if not _dins_barcelona(ubicacio):
         return None, avisos_models.ORIGEN_FORA
     return ubicacio, None
+
+def _tracat(punts: Sequence, dependencies: Dependencies) -> Tracat | None:
+    return obtenir_tracat([(punt.latitud, punt.longitud) for punt in punts], dependencies.dibuixar)
 
 
 def _planificar(
@@ -150,4 +157,6 @@ def calcular_ruta(
         planificacio,
         circuit,
         resultat_enllacos.enllacos,
+        _tracat([origen, *llocs, desti], dependencies),
+        _tracat(circuit.parades, dependencies) if circuit else None,
     )

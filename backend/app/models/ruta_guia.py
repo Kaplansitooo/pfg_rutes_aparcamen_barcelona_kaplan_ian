@@ -10,3 +10,11 @@ class RutaGuia:
     punts: tuple[tuple[float, float], ...]
     font: str
     intents: tuple[str, ...] = ()
+
+
+
+@dataclass(frozen=True)
+class Tracat:
+    punts: tuple[tuple[float, float], ...]
+    talls: tuple[int, ...]
+    font: str

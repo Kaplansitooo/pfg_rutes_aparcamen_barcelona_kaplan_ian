@@ -14,6 +14,7 @@ from app.connexio import ErrorConfiguracio, obtenir_motor
 from app.models.avis import Avis
 from app.models.circuit import CircuitAparcament
 from app.models.localitzacio import LlocTrobat
+from app.models.ruta_guia import Tracat
 from app.repositoris.repositori_aparcaments import candidats_al_voltant, reserves_al_voltant
 from app.repositoris.repositori_llocs import cercar_osm_des_de_connexio
 from app.repositoris.repositori_registre import registrar_crides, sumar_crides
@@ -24,7 +25,7 @@ from app.serveis.geocodificador import cercador_ors_des_de_entorn, localitzar
 from app.serveis.interpret import MAX_CARACTERS_FRASE, ara_a_barcelona
 from app.serveis.planificador import candidats_des_de_connexio
 from app.serveis.proveidors_llm import proveidors_llm_des_de_entorn
-from app.serveis.ruta_guia import proveidors_des_de_entorn
+from app.serveis.ruta_guia import dibuixant_des_de_entorn, proveidors_des_de_entorn
 
 LIMIT_PETICIONS_DIA = 200
 SERVEI_PETICIONS = "peticions_ruta"
@@ -57,6 +58,9 @@ def _dependencies(connexio: Connection, comptador: Counter, llocs: list[LlocTrob
     cercar_ors = cercador_ors_des_de_entorn()
     if cercar_ors is not None:
         cercar_ors = _comptat("geocodificador_ors", cercar_ors, comptador)
+    dibuixar = dibuixant_des_de_entorn()
+    if dibuixar is not None:
+        dibuixar = _comptat("tracat_ors", dibuixar, comptador)
     proveidors_llm = _comptats("llm", proveidors_llm_des_de_entorn(ESQUEMA), comptador)
     return Dependencies(
         proveidors_llm=[(nom, proveidor_amb_llocs(funcio, llocs)) for nom, funcio in proveidors_llm],
@@ -65,6 +69,7 @@ def _dependencies(connexio: Connection, comptador: Counter, llocs: list[LlocTrob
         candidats_parades=candidats_des_de_connexio(connexio),
         candidats_aparcament=lambda lat, lon, radi: candidats_al_voltant(connexio, lat, lon, radi),
         reserves=lambda lat, lon: reserves_al_voltant(connexio, lat, lon),
+        dibuixar=dibuixar,
     )
 
 
@@ -78,6 +83,15 @@ def _avisos_json(avisos: Sequence[Avis]) -> list[dict]:
 
 def _lloc_json(lloc: LlocTrobat | None) -> dict | None:
     return {"nom": lloc.nom, "latitud": lloc.latitud, "longitud": lloc.longitud} if lloc else None
+
+def _tracat_json(tracat: Tracat | None) -> dict | None:
+    if tracat is None:
+        return None
+    return {
+        "punts": [[round(longitud, 5), round(latitud, 5)] for latitud, longitud in tracat.punts],
+        "talls": list(tracat.talls),
+        "font": tracat.font,
+    }
 
 
 def _entes_json(resultat: ResultatRuta) -> dict | None:
@@ -106,6 +120,7 @@ def _ruta_json(resultat: ResultatRuta) -> dict | None:
         "sortida": _hora(resultat.planificacio.sortida),
         "arribada_desti": _hora(pla.arribada_desti),
         "temps_total_min": round(pla.temps_total_min),
+        "tracat": _tracat_json(resultat.tracat),
         "parades": [
             {
                 "categoria": parada.categoria,
@@ -122,13 +137,14 @@ def _ruta_json(resultat: ResultatRuta) -> dict | None:
     }
 
 
-def _aparcament_json(circuit: CircuitAparcament | None) -> dict | None:
+def _aparcament_json(circuit: CircuitAparcament | None, tracat: Tracat | None) -> dict | None:
     if circuit is None:
         return None
     reserva = circuit.reserva
     return {
         "durada_circuit_min": round(circuit.durada_circuit_min),
         "capacitat_places": circuit.capacitat_places,
+        "tracat": _tracat_json(tracat),
         "parades": [
             {
                 "identificador": parada.identificador,
@@ -163,7 +179,7 @@ def resposta_json(resultat: ResultatRuta) -> dict:
         "avisos": _avisos_json(resultat.avisos),
         "entes": _entes_json(resultat),
         "ruta": _ruta_json(resultat),
-        "aparcament": _aparcament_json(resultat.circuit),
+        "aparcament": _aparcament_json(resultat.circuit, resultat.tracat_circuit),
         "enllacos": [{"tipus": e.tipus, "etiqueta": e.etiqueta, "url": e.url} for e in resultat.enllacos],
     }
 
