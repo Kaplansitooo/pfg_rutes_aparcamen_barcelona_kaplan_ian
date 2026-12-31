@@ -108,3 +108,12 @@ def test_estat_inicial_del_candidat_es_evaluable():
     candidat = candidat_des_de_fila(_fila_tram())
     resultat = avaluar_aparcament(candidat.zona, datetime(2026, 12, 28, 10, 0), 60)
     assert resultat.estat == EstatAparcament.PAGAMENT
+
+
+
+
+def test_el_candidat_porta_l_adreca_i_la_forma_del_tram():
+    linia = {"type": "MultiLineString", "coordinates": [[[2.17, 41.4], [2.171, 41.401]]]}
+    candidat = candidat_des_de_fila(_fila_tram(adreca="ALI BEI, 42, C", linia=linia))
+    assert candidat.adreca == "ALI BEI, 42, C"
+    assert candidat.linia == linia

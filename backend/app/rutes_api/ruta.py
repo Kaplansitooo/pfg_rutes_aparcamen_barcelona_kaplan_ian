@@ -149,6 +149,8 @@ def _aparcament_json(circuit: CircuitAparcament | None, tracat: Tracat | None) -
             {
                 "identificador": parada.identificador,
                 "tipus": parada.tipus,
+                "adreca": parada.adreca,
+                "linia": parada.linia,
                 "latitud": parada.latitud,
                 "longitud": parada.longitud,
                 "places": parada.places,
