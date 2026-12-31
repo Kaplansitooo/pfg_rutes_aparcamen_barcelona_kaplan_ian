@@ -37,8 +37,31 @@ const ZONES: Record<string, { nom: string; color: string }> = {
   DUM: { nom: "Carga y descarga", color: "#a34b00" },
 };
 
-const VIES: Record<string, string> = { AV: "Av. ", PL: "Pl. ", PG: "Pg. ", RDA: "Rda. ", TRAV: "Trav. " };
+const VIES: Record<string, string> = {
+  AV: "Av.",
+  BDA: "Baixada",
+  CAMI: "Camí",
+  CSTA: "Costa",
+  CTRA: "Ctra.",
+  GV: "Gran Via",
+  JARD: "Jardins",
+  JRDI: "Jardí",
+  PAS: "Pas",
+  PG: "Pg.",
+  PL: "Pl.",
+  PLA: "Pla",
+  PLTA: "Placeta",
+  PTGE: "Ptge.",
+  RBLA: "Rambla",
+  RDA: "Rda.",
+  RIER: "Riera",
+  TRAV: "Trav.",
+  VIA: "Via",
+};
 const MINUSCULES = /^(de|del|dels|d|la|les|el|els|i|a)$/;
+const CODI_INICIAL = /^\d+\.-\s*/;
+const NOTA = /\s*\(.*?\)/g;
+const DAVANT = /^(fte|front|frente)\b/i;
 
 export const majuscula = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
@@ -49,16 +72,27 @@ export const obert = (categoria: string) => (/^Tienda|^Comida|a$|dad$/.test(nomC
 
 export const zona = (tipus: string) => ZONES[tipus] ?? { nom: "Zona regulada", color: "#48605a" };
 
-export function adrecaZona(adreca: string): string {
-  const parts = adreca.split(",").map((part) => part.trim());
-  const via = parts.length > 1 ? (VIES[parts[parts.length - 1].toUpperCase()] ?? "") : "";
-  const nom = parts[0]
+const nomPropi = (text: string) =>
+  text
     .toLowerCase()
     .split(/\s+/)
-    .map((paraula, index) => (index > 0 && MINUSCULES.test(paraula) ? paraula : majuscula(paraula)))
+    .map((paraula, index) => {
+      if (index > 0 && MINUSCULES.test(paraula)) return paraula;
+      if (/^[dl]['’]/.test(paraula)) return (index > 0 ? paraula.slice(0, 2) : majuscula(paraula.slice(0, 2))) + majuscula(paraula.slice(2));
+      return majuscula(paraula);
+    })
     .join(" ");
-  const numero = parts.length > 2 ? ` ${parts[1]}` : "";
-  return via + nom + numero;
+
+export function adrecaZona(adreca: string): string {
+  const parts = adreca.replace(CODI_INICIAL, "").replace(NOTA, "").split(",").map((part) => part.trim());
+  const via = VIES[parts.length > 1 ? parts[parts.length - 1].toUpperCase() : ""];
+  const mig = parts.slice(1, -1);
+  const numero = mig.map((part) => part.replace(DAVANT, "").trim()).find((part) => /^\d/.test(part));
+  const davant = mig.some((part) => DAVANT.test(part));
+  const cruilla = mig.length > 1 && !davant && /^\D+$/.test(mig[0]) ? mig[0] : null;
+  const carrer = `${via ? `${via} ` : ""}${nomPropi(cruilla ?? parts[0])}`;
+  const text = numero ? carrer + (davant ? `, frente al ${numero}` : ` ${numero}`) : carrer;
+  return cruilla ? `${text}, esquina ${nomPropi(parts[0])}` : text;
 }
 
 export const hora = (moment: string) => moment.slice(11, 16).replace(/^0/, "");
@@ -87,6 +121,9 @@ export function dia(moment: string): string {
 
 export const quanSurt = (moment: string) =>
   Math.abs(hores(moment)) < 0.05 ? "Sal ahora" : `Sal ${dia(moment)} a las ${hora(moment)}`;
+
+export const mapsFins = ({ latitud, longitud }: { latitud: number; longitud: number }, mode: "driving" | "walking") =>
+  `https://www.google.com/maps/dir/?api=1&destination=${latitud},${longitud}&travelmode=${mode}`;
 
 export function durada(minuts: number): string {
   if (minuts < 60) return `${minuts} min`;

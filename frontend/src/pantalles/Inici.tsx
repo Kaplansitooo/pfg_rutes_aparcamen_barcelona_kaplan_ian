@@ -73,10 +73,11 @@ type Props = Omit<DadesFrase, "enDictar"> & {
   enAnarA: (lloc: "casa" | "trabajo") => void;
   enEsborrarRecents: () => void;
   enObrirCompte: () => void;
+  enMarca: () => void;
 };
 
 export function Inici(props: Props) {
-  const { avis, recents, installacio, enAvisar, enAnarA, enEsborrarRecents, enObrirCompte, enCanviarFrase } = props;
+  const { avis, recents, installacio, enAvisar, enAnarA, enEsborrarRecents, enObrirCompte, enMarca, enCanviarFrase } = props;
   const [obert, setObert] = useState(false);
   const dialeg = useRef<HTMLDialogElement>(null);
   const dictat = useDictat((text) => enCanviarFrase(majuscula(text)), enAvisar);
@@ -93,7 +94,7 @@ export function Inici(props: Props) {
 
   return (
     <main className="pantalla fons">
-      <Capcalera enObrirCompte={enObrirCompte} />
+      <Capcalera enObrirCompte={enObrirCompte} enMarca={enMarca} />
       <h1 className="pregunta" tabIndex={-1} data-titol>
         {dictant ? "Te escucho" : <>¿A dónde <br />te llevo?</>}
       </h1>

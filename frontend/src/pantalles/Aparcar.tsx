@@ -1,6 +1,6 @@
 import { AvisPetit, Credits, Enllacos } from "../components/Comuns";
-import { adrecaZona, durada, euros, zona } from "../format";
-import type { Aparcament, Avis, Enllac, ZonaAparcament } from "../tipus";
+import { adrecaZona, durada, euros, mapsFins, zona } from "../format";
+import type { Aparcament, Avis, Enllac, Lloc, ZonaAparcament } from "../tipus";
 
 function preu(lloc: ZonaAparcament): string {
   if (lloc.estat === "gratuit") return "Gratis";
@@ -8,25 +8,23 @@ function preu(lloc: ZonaAparcament): string {
   return "Sin precio";
 }
 
-const enllacA = ({ latitud, longitud }: { latitud: number; longitud: number }) =>
-  `https://www.google.com/maps/dir/?api=1&destination=${latitud},${longitud}&travelmode=driving`;
-
 type Props = {
   aparcament: Aparcament;
+  desti: Lloc | null;
   estadaMin: number;
   avisos: Avis[];
   enllacos: Enllac[];
   enObrirMaps: () => void;
 };
 
-export function Aparcar({ aparcament, estadaMin, avisos, enllacos, enObrirMaps }: Props) {
+export function Aparcar({ aparcament, desti, estadaMin, avisos, enllacos, enObrirMaps }: Props) {
   const { parades, reserva } = aparcament;
   const total = parades.length;
   const nomReserva = reserva?.nom ? `${reserva.nom}, ` : "";
   const propis: Enllac[] =
     enllacos.length > 0 || (total === 0 && !reserva)
       ? enllacos
-      : [{ tipus: "aparcament", etiqueta: "", url: enllacA(parades[0] ?? reserva!) }];
+      : [{ tipus: "aparcament", etiqueta: "", url: mapsFins(parades[0] ?? reserva!, "driving") }];
   const text = total > 1 ? `Abrir las ${total} zonas en Google Maps` : "Abrir en Google Maps";
 
   return (
@@ -66,6 +64,11 @@ export function Aparcar({ aparcament, estadaMin, avisos, enllacos, enObrirMaps }
         )}
       </div>
       <Enllacos enllacos={propis} text={text} enObrir={enObrirMaps} />
+      {desti && (
+        <a className="segona" href={mapsFins(desti, "walking")} target="_blank" rel="noopener noreferrer" onClick={enObrirMaps}>
+          Ya he aparcado, ir a pie al destino
+        </a>
+      )}
       <Credits />
     </>
   );

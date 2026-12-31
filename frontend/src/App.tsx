@@ -36,7 +36,7 @@ function rutaDesada(): RutaDesada | null {
 }
 
 export function App() {
-  const [frase, setFrase] = useState("");
+  const [frase, setFrase] = useState(() => (location.hash || rutaDesada()?.oberta ? (rutaDesada()?.frase ?? "") : ""));
   const [ambAparcament, setAmbAparcament] = useState(() => llegir("aparcament", true));
   const [carregant, setCarregant] = useState(false);
   const [avis, setAvis] = useState<string | null>(null);
@@ -127,6 +127,13 @@ export function App() {
     return () => observador.disconnect();
   }, [enMapa]);
 
+  function editarFrase() {
+    setFrase(desada!.frase);
+    setAvis(null);
+    guardarRuta({ ...desada!, oberta: null });
+    anar("inici", true);
+  }
+
   async function crearRuta(text: string, perRecordar = true, ubicacioDonada?: Ubicacio) {
     const meu = ++torn.current;
     const cancelat = () => meu !== torn.current;
@@ -177,7 +184,7 @@ export function App() {
   async function usarUbicacio() {
     const ubicacio = await obtenirUbicacio();
     if (ubicacio) crearRuta(pendent!.frase, true, ubicacio);
-    else setAvis("No tenemos permiso para ver tu ubicación. Escribe la calle.");
+    else setAvis("No podemos ver tu ubicación. Dale permiso en los ajustes del navegador o escribe desde dónde sales.");
   }
 
   function completar(afegit: string) {
@@ -327,6 +334,7 @@ export function App() {
           }}
           enObrirMaps={obrirMaps("ruta")}
           enVeureRuta={() => anar("ruta", true)}
+          enEditarFrase={editarFrase}
           enAltraRuta={() => {
             guardarRuta(null);
             setFrase("");
@@ -350,6 +358,7 @@ export function App() {
             desar("recents", null);
           }}
           enObrirCompte={obrirCompte}
+          enMarca={() => setEntrada(true)}
         />
       );
     }
@@ -371,6 +380,7 @@ export function App() {
           {pantalla === "aparcar" ? (
             <Aparcar
               aparcament={aparcament!}
+              desti={resposta!.entes?.desti ?? null}
               estadaMin={resposta!.entes?.estada_min ?? 60}
               avisos={resposta!.avisos.filter((a) => AVISOS_APARCAR.includes(a.codi))}
               enllacos={enllacosDe("aparcament")}

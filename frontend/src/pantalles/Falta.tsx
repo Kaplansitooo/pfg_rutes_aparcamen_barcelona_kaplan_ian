@@ -31,6 +31,7 @@ export function Falta({ resposta, llocs, avis, enCompletar, enUsarUbicacio, enCa
   const falta = resposta.falta.includes("desti") ? "desti" : "origen";
   const codis = resposta.avisos.map((a) => a.codi);
   const noTrobat = resposta.avisos.find((a) => a.codi === "lloc_no_trobat" || a.codi === "origen_fora");
+  const potUbicacio = falta === "origen" && codis.includes("falta_origen");
   const resum = entes(resposta.entes, falta);
   const completar = (lloc: string) => enCompletar(falta === "desti" ? `El destino es ${lloc}` : `Salgo de ${lloc}`);
 
@@ -42,17 +43,19 @@ export function Falta({ resposta, llocs, avis, enCompletar, enUsarUbicacio, enCa
   return (
     <main className="pantalla fons">
       <Capcalera enObrirCompte={enObrirCompte} />
-      <h1 tabIndex={-1} data-titol>{falta === "desti" ? "¿A dónde vas?" : "¿Desde dónde sales?"}</h1>
+      <h1 tabIndex={-1} data-titol>
+        {falta === "desti" ? "¿A dónde vas?" : potUbicacio ? "¿Salimos desde tu ubicación?" : "¿Desde dónde sales?"}
+      </h1>
       <div className="baix">
         {(avis ?? noTrobat) && <AvisPetit text={avis ?? noTrobat!.text} />}
         <form className="targeta" onSubmit={enviar}>
           {resum && <p className="suau">{resum}</p>}
-          {falta === "origen" && codis.includes("falta_origen") && (
-            <button type="button" className="accio" onClick={enUsarUbicacio}>Usar mi ubicación</button>
+          {potUbicacio && (
+            <button type="button" className="accio" onClick={enUsarUbicacio}>Sí, usar mi ubicación</button>
           )}
           <div className="camp">
             <label htmlFor="lloc">
-              {falta === "origen" && codis.includes("falta_origen") ? "O escribe una calle o un lugar" : "Escribe una calle o un lugar"}
+              {potUbicacio ? "O escribe desde dónde sales" : "Escribe una calle o un lugar"}
             </label>
             <input id="lloc" value={text} maxLength={120} autoComplete="off" onChange={(e) => setText(e.target.value)} />
           </div>

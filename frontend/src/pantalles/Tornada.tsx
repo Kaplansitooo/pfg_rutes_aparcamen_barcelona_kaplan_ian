@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { ubicacioSiHiHaPermis } from "../api";
 import { Capcalera, Enllacos } from "../components/Comuns";
-import { distancia, textDistancia } from "../format";
+import { distancia, mapsFins, textDistancia } from "../format";
 import type { Pas } from "../passos";
 import type { Resposta } from "../tipus";
 
@@ -11,11 +11,13 @@ type Props = {
   enArribar: () => void;
   enObrirMaps: () => void;
   enVeureRuta: () => void;
+  enEditarFrase: () => void;
   enAltraRuta: () => void;
   enObrirCompte: () => void;
 };
 
-export function Tornada({ resposta, passos, enArribar, enObrirMaps, enVeureRuta, enAltraRuta, enObrirCompte }: Props) {
+export function Tornada(props: Props) {
+  const { resposta, passos, enArribar, enObrirMaps, enVeureRuta, enEditarFrase, enAltraRuta, enObrirCompte } = props;
   const [metres, setMetres] = useState<number | null>(null);
   const desti = resposta.entes?.desti;
   const nom = desti?.nom ?? "tu destino";
@@ -53,9 +55,23 @@ export function Tornada({ resposta, passos, enArribar, enObrirMaps, enVeureRuta,
             secundari
             enObrir={enObrirMaps}
           />
-          <button type="button" className="segona" onClick={enVeureRuta}>Ver la ruta entera</button>
+          {desti && (
+            <a
+              className="segona"
+              href={mapsFins(desti, "driving")}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={enObrirMaps}
+            >
+              Ir directo al destino
+            </a>
+          )}
         </div>
-        <button type="button" className="enllac central" onClick={enAltraRuta}>Pedir otra ruta</button>
+        <div className="xips">
+          <button type="button" onClick={enVeureRuta}>Ver ruta</button>
+          <button type="button" onClick={enEditarFrase}>Editar frase</button>
+          <button type="button" onClick={enAltraRuta}>Otra ruta</button>
+        </div>
       </div>
     </main>
   );
