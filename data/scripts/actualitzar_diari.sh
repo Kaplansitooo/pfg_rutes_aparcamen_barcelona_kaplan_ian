@@ -1,11 +1,16 @@
 #!/bin/bash
 set -euo pipefail
 
-ARREL="$HOME/Desktop/pfg/pfg_rutes_aparcamen_barcelona_kaplan_ian"
-cd "$ARREL"
-
+cd "$HOME/voram-diari"
 echo "$(date '+%Y-%m-%d %H:%M:%S') inici"
-export DATABASE_URL="$(security find-generic-password -a "$(whoami)" -s pfg_database_url -w)"
-source "$ARREL/.venv/bin/activate"
-python data/scripts/actualitza_gasolineres.py
+
+for intent in {1..10}; do
+  curl -s --head --max-time 10 https://energia.serviciosmin.gob.es > /dev/null && break
+  sleep 30
+done
+
+DATABASE_URL="$(security find-generic-password -a "$(whoami)" -s pfg_database_url -w)"
+export DATABASE_URL
+
+.venv/bin/python actualitza_gasolineres.py
 echo "$(date '+%Y-%m-%d %H:%M:%S') fi"
