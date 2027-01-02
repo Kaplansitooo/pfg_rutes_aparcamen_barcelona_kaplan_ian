@@ -23,7 +23,7 @@ L'aplicació és una aplicació web per a conductors de Barcelona. L'usuari escr
 - **Frontend:** Cloudflare Pages (continguts estàtics).
 - **Backend:** Render (servei web gratuït o de pagament mínim).
 - **Base de dades:** Neon.
-- **Tasques programades:** GitHub Actions i, per a la descàrrega de preus, un treball local (vegeu decisions).
+- **Tasques programades:** un treball local amb launchd descarrega els preus de les gasolineres cada dia (vegeu decisions).
 
 ## Arrencada en fred
 Neon i Render s'aturen després d'un temps sense ús. Per reduir l'espera de la primera petició, el frontend fa una crida prèvia als endpoints `/salut` i `/salut/bd` en carregar la pàgina.

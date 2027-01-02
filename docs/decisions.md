@@ -61,3 +61,8 @@ Cada decisió té data, motiu i alternatives descartades.
 2. Alternativa en aparcament tancat.
 3. Actualització periòdica de les dades urbanes.
 4. Heurística d'ocupació.
+
+## 2027-01-02 · La tasca diària surt de l'Escriptori
+- **Decisió:** el treball diari s'executa des de `~/voram-diari`, amb el seu propi entorn de Python, cada dia a les 10.00 i en iniciar sessió.
+- **Motiu:** macOS no deixa que una tasca automàtica llegeixi l'Escriptori (`Operation not permitted`). Del 18 de desembre a l'1 de gener no es va actualitzar cap preu.
+- **Conseqüència:** si es canvia algun dels dos scripts, cal tornar-los a copiar a `~/voram-diari`.
